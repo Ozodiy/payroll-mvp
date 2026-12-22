@@ -1,0 +1,87 @@
+"use client";
+import { useActionState, useState } from "react";
+import { saveAttendance } from "./actions";
+
+export type Row = { id: string; name: string; position: string | null; wd: number; ab: number; ot: number };
+
+function parseCsv(text: string) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const split = (l: string) => l.split(/[;,\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+  const head = split(lines[0]).map((h) => h.toLowerCase());
+  const hasHeader = head.includes("name");
+  const col = (n: string, fallback: number) => (hasHeader ? head.indexOf(n) : fallback);
+  const [ci, wi, ai, oi] = [col("name", 0), col("work_days", 1), col("absent_days", 2), col("overtime_hours", 3)];
+  return lines.slice(hasHeader ? 1 : 0).map((l) => {
+    const c = split(l);
+    return { name: c[ci] ?? "", wd: Number(c[wi]), ab: Number(c[ai]), ot: Number(c[oi]) };
+  });
+}
+
+export default function AttendanceGrid({ month, initial, isDraft }: { month: string; initial: Row[]; isDraft: boolean }) {
+  const [rows, setRows] = useState(initial);
+  const [note, setNote] = useState<string>();
+  const [state, action, pending] = useActionState(saveAttendance.bind(null, month), undefined);
+
+  const set = (id: string, k: "wd" | "ab" | "ot", v: string) =>
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, [k]: v === "" ? 0 : Number(v) } : r)));
+
+  async function importCsv(file: File | undefined) {
+    if (!file) return;
+    const parsed = parseCsv(await file.text());
+    const missing: string[] = [];
+    const next = rows.map((r) => ({ ...r }));
+    let matched = 0;
+    for (const p of parsed) {
+      const row = next.find((r) => r.name.toLowerCase() === p.name.toLowerCase());
+      if (!row || ![p.wd, p.ab, p.ot].every(Number.isFinite)) { if (p.name) missing.push(p.name); continue; }
+      row.wd = p.wd; row.ab = p.ab; row.ot = p.ot; matched++;
+    }
+    setRows(next);
+    setNote(`Imported ${matched} rows. ${missing.length ? `Not matched: ${missing.join(", ")}. ` : ""}Review, then press Save.`);
+  }
+
+  const num = "w-20 rounded border p-1 text-right";
+  return (
+    <form action={action}>
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <span className={isDraft ? "rounded bg-amber-100 px-2 py-1 text-amber-800" : "rounded bg-slate-100 px-2 py-1 text-slate-600"}>
+          {isDraft ? "Draft saved" : "Not saved yet"}
+        </span>
+        <label className="cursor-pointer rounded border px-3 py-1">
+          Import CSV
+          <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { importCsv(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <span className="text-slate-500">columns: name, work_days, absent_days, overtime_hours</span>
+      </div>
+      {note && <p className="mb-3 text-sm text-slate-700">{note}</p>}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b text-slate-500">
+            <tr><th className="p-2">Employee</th><th className="p-2 text-right">Work days</th><th className="p-2 text-right">Absent days</th><th className="p-2 text-right">Overtime hours</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="border-b">
+                <td className="p-2">
+                  <input type="hidden" name="employee_id" value={r.id} />
+                  <input type="hidden" name={`name_${r.id}`} value={r.name} />
+                  <div className="font-medium">{r.name}</div>
+                  <div className="text-xs text-slate-500">{r.position}</div>
+                </td>
+                <td className="p-2 text-right"><input name={`wd_${r.id}`} type="number" min="0" step="0.5" value={r.wd} onChange={(e) => set(r.id, "wd", e.target.value)} className={num} /></td>
+                <td className="p-2 text-right"><input name={`ab_${r.id}`} type="number" min="0" step="0.5" value={r.ab} onChange={(e) => set(r.id, "ab", e.target.value)} className={num} /></td>
+                <td className="p-2 text-right"><input name={`ot_${r.id}`} type="number" min="0" step="0.5" value={r.ot} onChange={(e) => set(r.id, "ot", e.target.value)} className={num} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <button disabled={pending} className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">{pending ? "Saving…" : "Save draft"}</button>
+        {state?.saved && <span className="text-sm text-green-700">Saved.</span>}
+        {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
+      </div>
+    </form>
+  );
+}

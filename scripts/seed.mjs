@@ -55,4 +55,15 @@ for (const [name, , , , bonus, deduction] of people) {
 }
 const c = await db.from("pay_components").insert(comps);
 if (c.error) throw c.error;
+// One demo attendance month (2026-11, draft) with a few absences and overtime.
+const { data: std } = await db.from("companies").select("standard_days").eq("id", cid).single();
+const am = await db.from("attendance_months").insert({ company_id: cid, period: "2026-11-01", status: "draft" }).select("id").single();
+if (am.error) throw am.error;
+const special = { "Gulnora Abdullaeva": [2, 0], "Ilhom Qodirov": [1, 6], "Hamid Sodiqov": [0, 8], "Mansur Ismoilov": [0, 10], "Sevara Jurayeva": [3, 0] };
+const lines = people.filter((p) => (p[6] ?? "active") === "active").map(([name]) => ({
+  company_id: cid, attendance_month_id: am.data.id, employee_id: idByName[name],
+  work_days: std.standard_days, absent_days: special[name]?.[0] ?? 0, overtime_hours: special[name]?.[1] ?? 0,
+}));
+const al = await db.from("attendance_lines").insert(lines);
+if (al.error) throw al.error;
 console.log(`Seeded ${ins.data.length} employees and ${comps.length} pay components.`);
