@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "setup:admin": "node --env-file=.env.local scripts/setup-admin.mjs"
+    "setup:admin": "node --env-file=.env.local scripts/setup-admin.mjs",
+    "seed:reset": "node --env-file=.env.local scripts/seed.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

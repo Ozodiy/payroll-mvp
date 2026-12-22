@@ -1,0 +1,76 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+type State = { error?: string } | undefined;
+
+const money = (v: FormDataEntryValue | null) => Math.max(0, Math.round(Number(String(v ?? "0").replace(/\s/g, "")) || 0));
+
+function parse(form: FormData) {
+  return {
+    full_name: String(form.get("full_name") ?? "").trim(),
+    position: String(form.get("position") ?? "").trim() || null,
+    hire_date: String(form.get("hire_date") ?? "") || null,
+    base_salary: money(form.get("base_salary")),
+    status: form.get("status") === "archived" ? "archived" : "active",
+  };
+}
+
+async function setComponent(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  companyId: string,
+  employeeId: string,
+  kind: "bonus" | "deduction",
+  amount: number,
+) {
+  await supabase.from("pay_components").delete().eq("employee_id", employeeId).eq("kind", kind);
+  if (amount > 0) {
+    await supabase.from("pay_components").insert({
+      company_id: companyId,
+      employee_id: employeeId,
+      kind,
+      label: kind === "bonus" ? "Fixed bonus" : "Fixed deduction",
+      amount,
+    });
+  }
+}
+
+async function companyId(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.from("users").select("company_id").single();
+  return data?.company_id as string | undefined;
+}
+
+export async function createEmployee(_p: State, form: FormData): Promise<State> {
+  const e = parse(form);
+  if (!e.full_name) return { error: "Full name is required." };
+  const supabase = await createClient();
+  const cid = await companyId(supabase);
+  if (!cid) return { error: "No company found for this user." };
+  const { data, error } = await supabase.from("employees").insert({ ...e, company_id: cid }).select("id").single();
+  if (error || !data) return { error: "Could not save the employee. Please try again." };
+  await setComponent(supabase, cid, data.id, "bonus", money(form.get("bonus")));
+  await setComponent(supabase, cid, data.id, "deduction", money(form.get("deduction")));
+  revalidatePath("/employees");
+  redirect("/employees");
+}
+
+export async function updateEmployee(id: string, _p: State, form: FormData): Promise<State> {
+  const e = parse(form);
+  if (!e.full_name) return { error: "Full name is required." };
+  const supabase = await createClient();
+  const cid = await companyId(supabase);
+  if (!cid) return { error: "No company found for this user." };
+  const { error } = await supabase.from("employees").update(e).eq("id", id);
+  if (error) return { error: "Could not save the employee. Please try again." };
+  await setComponent(supabase, cid, id, "bonus", money(form.get("bonus")));
+  await setComponent(supabase, cid, id, "deduction", money(form.get("deduction")));
+  revalidatePath("/employees");
+  redirect("/employees");
+}
+
+export async function setArchived(id: string, archived: boolean) {
+  const supabase = await createClient();
+  await supabase.from("employees").update({ status: archived ? "archived" : "active" }).eq("id", id);
+  revalidatePath("/employees");
+}
