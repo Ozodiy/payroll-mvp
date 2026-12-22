@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hisob
 
-## Getting Started
+A demo payroll app for one fictional Uzbek company ("Demo Savdo MChJ", fake TIN, 20 invented employees). It shows the whole loop: employees → monthly attendance → payroll run → breakdown → lock.
 
-First, run the development server:
+> **Rates are demo assumptions, not legal advice.** Standard days, overtime multiplier, income tax % and social % are placeholders stored in Settings. They are not law.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Built with Next.js (App Router), TypeScript, Tailwind and Supabase. Money is whole so'm.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Screens
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Dashboard** – headcount, last locked payroll total, blockers.
+2. **Employees** – list, search, create, edit, archive; one fixed bonus and one fixed deduction each.
+3. **Attendance** – pick a month, edit work days, absent days and overtime hours, save as a draft; optional CSV import (`name, work_days, absent_days, overtime_hours`).
+4. **Payroll** – create or recalculate a draft for a month, see gross, tax, social, other deductions and net per employee, open any name for the full breakdown, then lock. A locked run is read-only and never changes when an employee is edited later.
+5. **Settings** – company name and the demo rates.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Plus a login page. The only payroll formula lives in `lib/payroll/calculate.ts` (pure TypeScript, no React) and is covered by `npm test`.
 
-## Learn More
+## Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+3. In your Supabase project, run `supabase/migrations/0001_init.sql` (SQL Editor).
+4. `npm run setup:admin` – creates the company and the admin user.
+5. `npm run seed:reset` – loads 20 fake employees and a draft attendance month (2026-11). Run it again any time to reset the demo data.
+6. `npm test` – runs the calculator tests.
+7. `npm run dev` – open http://localhost:3000 and sign in with the admin email and password.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Not included
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+PDF payslips and registers, 1C, Telegram, billing, AI, multiple roles, corrections to locked runs.
