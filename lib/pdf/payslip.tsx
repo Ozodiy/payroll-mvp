@@ -1,11 +1,12 @@
+import "./font";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatSom } from "@/lib/format";
 import { DEMO_SENTENCE, labelFor, noteFor } from "@/lib/payroll/labels";
 import type { BreakdownLine } from "@/lib/payroll/calculate";
 
 const s = StyleSheet.create({
-  page: { padding: 40, fontSize: 11, fontFamily: "Helvetica" },
-  company: { fontSize: 16, fontFamily: "Helvetica-Bold" },
+  page: { padding: 40, fontSize: 11, fontFamily: "Noto Sans" },
+  company: { fontSize: 16, fontFamily: "Noto Sans", fontWeight: 700 },
   demo: { marginTop: 4, color: "#b45309", fontSize: 10 },
   meta: { marginTop: 14, lineHeight: 1.5 },
   table: { marginTop: 16, borderTopWidth: 1, borderColor: "#cbd5e1" },
@@ -13,7 +14,7 @@ const s = StyleSheet.create({
   label: { flex: 1, paddingRight: 10 },
   note: { color: "#64748b", fontSize: 9 },
   amount: { width: 110, textAlign: "right" },
-  net: { flexDirection: "row", justifyContent: "space-between", marginTop: 14, fontFamily: "Helvetica-Bold", fontSize: 14 },
+  net: { flexDirection: "row", justifyContent: "space-between", marginTop: 14, fontFamily: "Noto Sans", fontWeight: 700, fontSize: 14 },
   footer: { position: "absolute", bottom: 28, left: 40, right: 40, color: "#64748b", fontSize: 9 },
 });
 

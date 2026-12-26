@@ -1,14 +1,15 @@
+import "./font";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatSom } from "@/lib/format";
 import { DEMO_SENTENCE } from "@/lib/payroll/labels";
 
 const s = StyleSheet.create({
-  page: { padding: 36, fontSize: 9, fontFamily: "Helvetica" },
-  title: { fontSize: 15, fontFamily: "Helvetica-Bold" },
+  page: { padding: 36, fontSize: 9, fontFamily: "Noto Sans" },
+  title: { fontSize: 15, fontFamily: "Noto Sans", fontWeight: 700 },
   demo: { marginTop: 3, color: "#b45309" },
-  head: { flexDirection: "row", marginTop: 14, borderBottomWidth: 1, borderColor: "#94a3b8", paddingBottom: 4, fontFamily: "Helvetica-Bold" },
+  head: { flexDirection: "row", marginTop: 14, borderBottomWidth: 1, borderColor: "#94a3b8", paddingBottom: 4, fontFamily: "Noto Sans", fontWeight: 700 },
   row: { flexDirection: "row", paddingVertical: 3, borderBottomWidth: 1, borderColor: "#e2e8f0" },
-  total: { flexDirection: "row", paddingTop: 5, fontFamily: "Helvetica-Bold" },
+  total: { flexDirection: "row", paddingTop: 5, fontFamily: "Noto Sans", fontWeight: 700 },
   name: { flex: 2 },
   num: { flex: 1.2, textAlign: "right" },
   footer: { position: "absolute", bottom: 22, left: 36, right: 36, color: "#64748b" },
