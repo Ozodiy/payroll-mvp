@@ -5,7 +5,7 @@ import { labelFor } from "./labels";
 export type SavedLine = { employeeId: string; name: string; net: number; breakdown: BreakdownLine[] };
 export type Change = { employeeId: string; name: string; prev: number | null; net: number; diff: number; reason: string };
 
-const REASON_CODES = ["base", "absence", "overtime", "bonus", "deduction"] as const;
+const REASON_CODES = ["base", "absence", "overtime", "overtime2", "bonus", "deduction"] as const;
 const amountOf = (b: BreakdownLine[] | undefined, code: string) =>
   (b ?? []).filter((l) => l.code === code).reduce((s, l) => s + l.amount, 0);
 

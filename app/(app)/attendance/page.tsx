@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isEmployedInMonth } from "@/lib/payroll/employment";
+import { resolveRuleSet } from "@/lib/payroll/ruleset";
 import AttendanceGrid, { type Row } from "./AttendanceGrid";
 
 type SP = Promise<{ month?: string }>;
@@ -7,7 +9,7 @@ type SP = Promise<{ month?: string }>;
 async function Month({ searchParams }: { searchParams: SP }) {
   const { month: m } = await searchParams;
   const supabase = await createClient();
-  const { data: company } = await supabase.from("companies").select("standard_days").single();
+  const { data: company } = await supabase.from("companies").select("id").single();
   if (!company) return <p className="callout-red">Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang.</p>;
 
   let month = m && /^\d{4}-\d{2}$/.test(m) ? m : "";
@@ -17,21 +19,25 @@ async function Month({ searchParams }: { searchParams: SP }) {
   }
 
   const [{ data: emps }, { data: am }] = await Promise.all([
-    supabase.from("employees").select("id, full_name, position").eq("status", "active").order("full_name"),
-    supabase.from("attendance_months").select("id, status").eq("period", `${month}-01`).maybeSingle(),
+    supabase.from("employees").select("id, full_name, position, hire_date, termination_date, status").order("full_name"),
+    supabase.from("attendance_months").select("id, status, norm_days").eq("period", `${month}-01`).maybeSingle(),
   ]);
   const { data: lines } = am
     ? await supabase.from("attendance_lines").select("*").eq("attendance_month_id", am.id)
     : { data: [] };
   const byEmp = new Map((lines ?? []).map((l) => [l.employee_id, l]));
 
-  const rows: Row[] = (emps ?? []).map((e) => {
+  const { ruleSet } = await resolveRuleSet(supabase, company.id, `${month}-01`);
+  const norm = am ? Number(am.norm_days) : ruleSet.standardDays;
+
+  const rows: Row[] = (emps ?? []).filter((e) => isEmployedInMonth(e, month)).map((e) => {
     const l = byEmp.get(e.id);
     return {
       id: e.id, name: e.full_name, position: e.position,
-      wd: l ? Number(l.work_days) : Number(company.standard_days),
+      wd: l ? Number(l.work_days) : norm,
       ab: l ? Number(l.absent_days) : 0,
       ot: l ? Number(l.overtime_hours) : 0,
+      ot2: l ? Number(l.overtime_hours_2x ?? 0) : 0,
     };
   });
 
@@ -42,9 +48,9 @@ async function Month({ searchParams }: { searchParams: SP }) {
         <button className="btn btn-secondary">Ochish</button>
       </form>
       {rows.length === 0 ? (
-        <p className="text-slate-600">Faol xodim yo‘q. Avval xodim qo‘shing.</p>
+        <p className="text-slate-600">Bu oyda ishlagan xodim yo‘q. Avval xodim qo‘shing.</p>
       ) : (
-        <AttendanceGrid key={month + (am?.id ?? "new") + rows.length} month={month} initial={rows} isDraft={!!am} />
+        <AttendanceGrid key={month + (am?.id ?? "new") + rows.length} month={month} initial={rows} initialNorm={norm} isDraft={!!am} />
       )}
     </>
   );

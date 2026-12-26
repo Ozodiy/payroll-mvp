@@ -25,7 +25,7 @@ const TYPE_LABEL: Record<Rule["type"], string> = {
 
 export default function RuleEditor({ initial, labels, defaultDate }: { initial: RuleSet; labels: Record<string, string>; defaultDate: string }) {
   const [state, action, pending] = useActionState(createDraft, undefined);
-  const [params, setParams] = useState({ standardDays: String(initial.standardDays), hoursPerDay: String(initial.hoursPerDay), overtimeMultiplier: String(initial.overtimeMultiplier) });
+  const [params, setParams] = useState({ standardDays: String(initial.standardDays), hoursPerDay: String(initial.hoursPerDay), overtimeMultiplier: String(initial.overtimeMultiplier), overtimeMultiplier2: String(initial.overtimeMultiplier2 ?? 2) });
   const [rows, setRows] = useState<Row[]>(initial.rules.map((r) => { const x = toRow(r); return r.type !== "deduction_cap" && labels[r.code] ? { ...x, label: labels[r.code] } : x; }));
   const [date, setDate] = useState(defaultDate);
   const [note, setNote] = useState("");
@@ -34,14 +34,14 @@ export default function RuleEditor({ initial, labels, defaultDate }: { initial: 
   const add = (type: Rule["type"]) => setRows((rs) => [...rs, { type, code: "", label: "", pct: "", payer: "employee", baseAfter: "", max: "" }]);
   const payload = JSON.stringify({
     effectiveFrom: date, note,
-    ruleSet: { version: 1, standardDays: Number(params.standardDays), hoursPerDay: Number(params.hoursPerDay), overtimeMultiplier: Number(params.overtimeMultiplier), rules: rows.map(toRule) },
+    ruleSet: { version: 1, standardDays: Number(params.standardDays), hoursPerDay: Number(params.hoursPerDay), overtimeMultiplier: Number(params.overtimeMultiplier), overtimeMultiplier2: Number(params.overtimeMultiplier2), rules: rows.map(toRule) },
   });
   const cell = "input py-1.5";
 
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" name="payload" value={payload} />
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-5">
         <label className="block text-sm font-medium text-slate-700">Kuchga kirish sanasi
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input mt-1" required />
         </label>
@@ -51,8 +51,11 @@ export default function RuleEditor({ initial, labels, defaultDate }: { initial: 
         <label className="block text-sm font-medium text-slate-700">Kuniga ish soatlari
           <input type="number" step="any" value={params.hoursPerDay} onChange={(e) => setParams({ ...params, hoursPerDay: e.target.value })} className="input mt-1" />
         </label>
-        <label className="block text-sm font-medium text-slate-700">Qo‘shimcha ish koeffitsiyenti
+        <label className="block text-sm font-medium text-slate-700">Qo‘shimcha ish ×1 (dastlabki 2 soat)
           <input type="number" step="any" value={params.overtimeMultiplier} onChange={(e) => setParams({ ...params, overtimeMultiplier: e.target.value })} className="input mt-1" />
+        </label>
+        <label className="block text-sm font-medium text-slate-700">Qo‘shimcha ish ×2 (keyingi soatlar)
+          <input type="number" step="any" value={params.overtimeMultiplier2} onChange={(e) => setParams({ ...params, overtimeMultiplier2: e.target.value })} className="input mt-1" />
         </label>
       </div>
 

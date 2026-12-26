@@ -1,4 +1,5 @@
-// Resets the demo company's data to a known seed: 20 fake employees (no real people).
+// Resets the demo company's data to a known seed: 21 fake employees (no real people).
+// Includes one joiner and one leaver in the demo month, to show part-month pay.
 // Usage: npm run seed:reset   (reads .env.local)
 import { createClient } from "@supabase/supabase-js";
 
@@ -10,7 +11,7 @@ const { data: company } = await db.from("companies").select("id").limit(1).singl
 if (!company) { console.error("No company. Run npm run setup:admin first."); process.exit(1); }
 const cid = company.id;
 
-// [name, position, hire_date, base_salary, bonus, deduction, status]
+// [name, position, hire_date, base_salary, bonus, deduction, status, termination_date]
 const people = [
   ["Aziza Karimova", "Director", "2019-02-01", 12000000, 1000000, 0],
   ["Bobur Rahimov", "Chief Accountant", "2019-03-15", 8500000, 500000, 0],
@@ -31,8 +32,16 @@ const people = [
   ["Sevara Jurayeva", "Cleaner", "2023-03-06", 2800000, 0, 0],
   ["Timur Bekmuratov", "Sales Representative", "2023-05-15", 4400000, 0, 0],
   ["Umida Fayzieva", "Receptionist", "2023-09-04", 3400000, 0, 0],
-  ["Valijon Ortiqov", "Warehouse Worker", "2022-06-20", 3600000, 0, 0, "archived"],
+  // Leaver: archived, last working day 2026-11-12 (still on the November payroll).
+  ["Valijon Ortiqov", "Warehouse Worker", "2022-06-20", 3600000, 0, 0, "archived", "2026-11-12"],
+  // Joiner: starts 2026-11-16.
+  ["Yulduz Hamidova", "Sales Representative", "2026-11-16", 4400000, 0, 0],
 ];
+const DEMO_MONTH = "2026-11";
+const monthStart = `${DEMO_MONTH}-01`, monthEnd = `${DEMO_MONTH}-30`;
+// Same rule as lib/payroll/employment.ts: employed for any part of the month; archived without a date is out.
+const employed = ([, , hire, , , , status, term]) =>
+  !((status === "archived" && !term) || (hire && hire > monthEnd) || (term && term < monthStart));
 
 // Delete order respects foreign keys (runs cascade to lines).
 for (const t of ["payroll_runs", "rule_sets", "attendance_months", "pay_components", "employees"]) {
@@ -41,8 +50,8 @@ for (const t of ["payroll_runs", "rule_sets", "attendance_months", "pay_componen
 }
 
 const ins = await db.from("employees").insert(
-  people.map(([full_name, position, hire_date, base_salary, , , status]) => ({
-    company_id: cid, full_name, position, hire_date, base_salary, status: status ?? "active",
+  people.map(([full_name, position, hire_date, base_salary, , , status, termination_date]) => ({
+    company_id: cid, full_name, position, hire_date, base_salary, status: status ?? "active", termination_date: termination_date ?? null,
   })),
 ).select("id, full_name");
 if (ins.error) throw ins.error;
@@ -55,14 +64,21 @@ for (const [name, , , , bonus, deduction] of people) {
 }
 const c = await db.from("pay_components").insert(comps);
 if (c.error) throw c.error;
-// One demo attendance month (2026-11, draft) with a few absences and overtime.
+// One demo attendance month (2026-11, draft). work_days = scheduled days; norm_days = the month's norm.
+// Overtime: [hours at 1.5x, hours at 2x].
 const { data: std } = await db.from("companies").select("standard_days").eq("id", cid).single();
-const am = await db.from("attendance_months").insert({ company_id: cid, period: "2026-11-01", status: "draft" }).select("id").single();
+const am = await db.from("attendance_months").insert({ company_id: cid, period: monthStart, status: "draft", norm_days: std.standard_days }).select("id").single();
 if (am.error) throw am.error;
-const special = { "Gulnora Abdullaeva": [2, 0], "Ilhom Qodirov": [1, 6], "Hamid Sodiqov": [0, 8], "Mansur Ismoilov": [0, 10], "Sevara Jurayeva": [3, 0] };
-const lines = people.filter((p) => (p[6] ?? "active") === "active").map(([name]) => ({
+// name: [absent days, overtime 1.5x, overtime 2x, scheduled days (default: the norm)]
+const special = {
+  "Gulnora Abdullaeva": [2, 0, 0], "Ilhom Qodirov": [1, 6, 0], "Hamid Sodiqov": [0, 8, 4], "Mansur Ismoilov": [0, 10, 0], "Sevara Jurayeva": [3, 0, 0],
+  "Valijon Ortiqov": [0, 0, 0, 9], // worked 1-12 Nov (9 weekdays)
+  "Yulduz Hamidova": [0, 0, 0, 11], // starts 16 Nov (11 weekdays)
+};
+const lines = people.filter(employed).map(([name]) => ({
   company_id: cid, attendance_month_id: am.data.id, employee_id: idByName[name],
-  work_days: std.standard_days, absent_days: special[name]?.[0] ?? 0, overtime_hours: special[name]?.[1] ?? 0,
+  work_days: special[name]?.[3] ?? std.standard_days, absent_days: special[name]?.[0] ?? 0,
+  overtime_hours: special[name]?.[1] ?? 0, overtime_hours_2x: special[name]?.[2] ?? 0,
 }));
 const al = await db.from("attendance_lines").insert(lines);
 if (al.error) throw al.error;

@@ -8,7 +8,7 @@ const fields = [
   ["hours_per_day", "Kuniga ish soatlari"],
   ["overtime_multiplier", "Ish vaqtidan tashqari koeffitsiyenti"],
   ["income_tax_pct", "Daromad solig‘i % (namuna)"],
-  ["social_pct", "Ijtimoiy % (namuna)"],
+  ["social_pct", "Ijtimoiy soliq % — ish beruvchi to‘laydi (namuna)"],
 ] as const;
 
 async function SettingsForm() {

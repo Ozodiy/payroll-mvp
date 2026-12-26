@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { calculate, calculateWithRules, type Rates } from "./calculate";
-import { defaultRuleSet, validateRuleSet, type RuleSet } from "./rules";
+import { defaultRuleSet, ruleSetWarnings, validateRuleSet, type RuleSet } from "./rules";
 
-const rates: Rates = { standardDays: 22, hoursPerDay: 8, overtimeMultiplier: 1.5, incomeTaxPct: 12, socialPct: 1 };
+const rates: Rates = { standardDays: 22, hoursPerDay: 8, overtimeMultiplier: 1.5, incomeTaxPct: 12, socialPct: 12 };
 const emp = { baseSalary: 4_400_000, fixedBonus: 0, fixedDeduction: 0 };
 const full = { workDays: 22, absentDays: 0, overtimeHours: 0 };
 const withRules = (extra: RuleSet["rules"], replaceDefaults = false): RuleSet => {
@@ -19,12 +19,15 @@ describe("default rule set", () => {
 describe("withholding rule", () => {
   it("custom employee withholding (2% union) reduces net and counts in otherDeductions", () => {
     const r = calculateWithRules(emp, full, withRules([{ type: "withholding", code: "union", label: "Kasaba", pct: 2, payer: "employee" }]));
-    expect([r.gross, r.tax, r.social, r.otherDeductions, r.net]).toEqual([4_400_000, 528_000, 44_000, 88_000, 3_740_000]);
+    expect([r.gross, r.tax, r.social, r.otherDeductions, r.net]).toEqual([4_400_000, 528_000, 0, 88_000, 3_784_000]);
   });
   it("employer-side withholding never changes net, and is listed as employer cost", () => {
     const r = calculateWithRules(emp, full, withRules([{ type: "withholding", code: "soc_er", label: "Ish beruvchi", pct: 12, payer: "employer" }]));
-    expect(r.net).toBe(3_828_000);
-    expect(r.employerCosts).toEqual([{ code: "soc_er", label: "Ish beruvchi", amount: 528_000 }]);
+    expect(r.net).toBe(3_872_000);
+    expect(r.employerCosts).toEqual([
+      { code: "social", label: "Social", amount: 528_000 },
+      { code: "soc_er", label: "Ish beruvchi", amount: 528_000 },
+    ]);
     expect(r.breakdown.some((b) => b.code === "soc_er")).toBe(false);
   });
   it("baseAfter: tax is computed after social (4 356 000 × 12% = 522 720)", () => {
@@ -43,7 +46,7 @@ describe("withholding rule", () => {
 describe("bonus_pct rule", () => {
   it("5% of base salary is added to gross before withholdings", () => {
     const r = calculateWithRules(emp, full, withRules([{ type: "bonus_pct", code: "kpi", label: "KPI", pct: 5 }]));
-    expect([r.gross, r.tax, r.social, r.net]).toEqual([4_620_000, 554_400, 46_200, 4_019_400]);
+    expect([r.gross, r.tax, r.social, r.net]).toEqual([4_620_000, 554_400, 0, 4_065_600]);
     expect(r.breakdown.find((b) => b.code === "bonus_pct:kpi")?.amount).toBe(220_000);
   });
 });
@@ -51,12 +54,31 @@ describe("bonus_pct rule", () => {
 describe("deduction_cap rule", () => {
   it("caps a fixed deduction at 20% of gross (880 000)", () => {
     const r = calculateWithRules({ ...emp, fixedDeduction: 1_000_000 }, full, withRules([{ type: "deduction_cap", maxPctOfGross: 20 }]));
-    expect([r.otherDeductions, r.net]).toEqual([880_000, 2_948_000]);
+    expect([r.otherDeductions, r.net]).toEqual([880_000, 2_992_000]);
     expect(r.breakdown.find((b) => b.code === "deduction")?.note).toContain("20%");
   });
   it("does not change a deduction under the cap", () => {
     const r = calculateWithRules({ ...emp, fixedDeduction: 200_000 }, full, withRules([{ type: "deduction_cap", maxPctOfGross: 20 }]));
     expect(r.otherDeductions).toBe(200_000);
+  });
+});
+
+describe("default rule set social tax", () => {
+  it("is paid by the employer", () => {
+    expect(defaultRuleSet(rates).rules.find((r) => r.type === "withholding" && r.code === "social")).toMatchObject({ payer: "employer", pct: 12 });
+  });
+  it("warns when an approved set charges social to the employee", () => {
+    const set = defaultRuleSet(rates);
+    expect(ruleSetWarnings(set)).toEqual([]);
+    const emp1: RuleSet = { ...set, rules: [{ type: "withholding", code: "social", label: "Social", pct: 1, payer: "employee" }] };
+    expect(ruleSetWarnings(emp1)).toHaveLength(1);
+  });
+  it("rejects employee withholdings that add up to more than 100%", () => {
+    const set: RuleSet = { ...defaultRuleSet(rates), rules: [
+      { type: "withholding", code: "a", label: "A", pct: 60, payer: "employee" },
+      { type: "withholding", code: "b", label: "B", pct: 60, payer: "employee" },
+    ] };
+    expect(validateRuleSet(set).ok).toBe(false);
   });
 });
 

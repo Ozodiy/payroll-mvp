@@ -1,3 +1,5 @@
+> NOTE: superseded by the README ("How pay is calculated"): social tax is now 12% paid by the employer, unpaid days use norm_days, overtime has two rates. The table below is the original Phase 0 sketch.
+
 # Payroll MVP — Phase 0 note (working name: "Hisob")
 
 > Every rate below is a DEMO assumption, not law and not legal advice. Money is integer so'm.

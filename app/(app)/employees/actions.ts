@@ -7,6 +7,8 @@ type State = { error?: string } | undefined;
 
 const money = (v: FormDataEntryValue | null) => Math.max(0, Math.round(Number(String(v ?? "0").replace(/\s/g, "")) || 0));
 
+const isDate = (s: string | null) => s === null || (/^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)));
+
 function parse(form: FormData) {
   return {
     full_name: String(form.get("full_name") ?? "").trim(),
@@ -14,7 +16,16 @@ function parse(form: FormData) {
     hire_date: String(form.get("hire_date") ?? "") || null,
     base_salary: money(form.get("base_salary")),
     status: form.get("status") === "archived" ? "archived" : "active",
+    termination_date: String(form.get("termination_date") ?? "") || null,
   };
+}
+
+// Archiving needs the last working day; an active employee has none.
+function checkDates(e: ReturnType<typeof parse>): string | null {
+  if (!isDate(e.hire_date) || !isDate(e.termination_date)) return "Sanani to‘g‘ri kiriting.";
+  if (e.status === "archived" && !e.termination_date) return "Arxivlash uchun ishdan bo‘shagan sanani kiriting.";
+  if (e.hire_date && e.termination_date && e.termination_date < e.hire_date) return "Ishdan bo‘shagan sana ishga olingan sanadan oldin bo‘lishi mumkin emas.";
+  return null;
 }
 
 async function setComponent(
@@ -44,6 +55,8 @@ async function companyId(supabase: Awaited<ReturnType<typeof createClient>>) {
 export async function createEmployee(_p: State, form: FormData): Promise<State> {
   const e = parse(form);
   if (!e.full_name) return { error: "To‘liq ism kiritilishi shart." };
+  const dateError = checkDates(e);
+  if (dateError) return { error: dateError };
   const supabase = await createClient();
   const cid = await companyId(supabase);
   if (!cid) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
@@ -58,6 +71,8 @@ export async function createEmployee(_p: State, form: FormData): Promise<State> 
 export async function updateEmployee(id: string, _p: State, form: FormData): Promise<State> {
   const e = parse(form);
   if (!e.full_name) return { error: "To‘liq ism kiritilishi shart." };
+  const dateError = checkDates(e);
+  if (dateError) return { error: dateError };
   const supabase = await createClient();
   const cid = await companyId(supabase);
   if (!cid) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
@@ -69,8 +84,11 @@ export async function updateEmployee(id: string, _p: State, form: FormData): Pro
   redirect("/employees");
 }
 
-export async function setArchived(id: string, archived: boolean) {
+// Archiving takes the last working day from the form. Restoring clears it.
+export async function setArchived(id: string, archived: boolean, form: FormData) {
+  const termination = String(form.get("termination_date") ?? "") || null;
+  if (archived && (!termination || !isDate(termination))) return;
   const supabase = await createClient();
-  await supabase.from("employees").update({ status: archived ? "archived" : "active" }).eq("id", id);
+  await supabase.from("employees").update({ status: archived ? "archived" : "active", termination_date: archived ? termination : null }).eq("id", id);
   revalidatePath("/employees");
 }

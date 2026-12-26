@@ -12,10 +12,12 @@ const s = StyleSheet.create({
   total: { flexDirection: "row", paddingTop: 5, fontFamily: "Noto Sans", fontWeight: 700 },
   name: { flex: 2 },
   num: { flex: 1.2, textAlign: "right" },
+  numMuted: { flex: 1.2, textAlign: "right", color: "#64748b" },
+  note: { marginTop: 8, color: "#64748b" },
   footer: { position: "absolute", bottom: 22, left: 36, right: 36, color: "#64748b" },
 });
 
-export type RegisterRow = { name: string; gross: number; tax: number; social: number; other: number; net: number };
+export type RegisterRow = { name: string; gross: number; tax: number; social: number; other: number; net: number; employer: number };
 
 export function RegisterDoc({ company, period, rows }: { company: string; period: string; rows: RegisterRow[] }) {
   const sum = (k: Exclude<keyof RegisterRow, "name">) => rows.reduce((t, r) => t + r[k], 0);
@@ -32,6 +34,7 @@ export function RegisterDoc({ company, period, rows }: { company: string; period
           <Text style={s.num}>Ijtimoiy</Text>
           <Text style={s.num}>Boshqa ushlamalar</Text>
           <Text style={s.num}>Qo‘lga tegadigan</Text>
+          <Text style={s.numMuted}>Ish beruvchi xarajati</Text>
         </View>
         {rows.map((r, i) => (
           <View key={i} style={s.row} wrap={false}>
@@ -41,6 +44,7 @@ export function RegisterDoc({ company, period, rows }: { company: string; period
             <Text style={s.num}>{formatSom(r.social)}</Text>
             <Text style={s.num}>{formatSom(r.other)}</Text>
             <Text style={s.num}>{formatSom(r.net)}</Text>
+            <Text style={s.numMuted}>{formatSom(r.employer)}</Text>
           </View>
         ))}
         <View style={s.total} wrap={false}>
@@ -50,7 +54,9 @@ export function RegisterDoc({ company, period, rows }: { company: string; period
           <Text style={s.num}>{formatSom(sum("social"))}</Text>
           <Text style={s.num}>{formatSom(sum("other"))}</Text>
           <Text style={s.num}>{formatSom(sum("net"))}</Text>
+          <Text style={s.numMuted}>{formatSom(sum("employer"))}</Text>
         </View>
+        <Text style={s.note}>Ish beruvchi xarajati ish beruvchi tomonidan to‘lanadi va qo‘lga tegadigan summaga kirmaydi.</Text>
         <Text style={s.footer} fixed>{DEMO_SENTENCE}</Text>
       </Page>
     </Document>

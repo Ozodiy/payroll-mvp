@@ -10,22 +10,26 @@ export async function saveAttendance(month: string, _p: SaveState, form: FormDat
   const { data: u } = await supabase.from("users").select("company_id").single();
   if (!u) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
 
+  const norm = Number(form.get("norm_days"));
+  if (!Number.isFinite(norm) || norm < 1 || norm > 31) return { error: "Me’yoriy ish kunlari 1 dan 31 gacha bo‘lishi kerak." };
+
   const ids = form.getAll("employee_id").map(String);
-  const lines: { employee_id: string; work_days: number; absent_days: number; overtime_hours: number }[] = [];
+  const lines: { employee_id: string; work_days: number; absent_days: number; overtime_hours: number; overtime_hours_2x: number }[] = [];
   for (const id of ids) {
     const wd = Number(form.get(`wd_${id}`));
     const ab = Number(form.get(`ab_${id}`));
     const ot = Number(form.get(`ot_${id}`));
+    const ot2 = Number(form.get(`o2_${id}`) ?? 0);
     const name = String(form.get(`name_${id}`) ?? "xodim");
-    if (![wd, ab, ot].every((n) => Number.isFinite(n) && n >= 0)) return { error: `${name} uchun raqamlarni tekshiring: 0 yoki undan katta bo‘lsin.` };
+    if (![wd, ab, ot, ot2].every((n) => Number.isFinite(n) && n >= 0)) return { error: `${name} uchun raqamlarni tekshiring: 0 yoki undan katta bo‘lsin.` };
     if (ab > wd) return { error: `${name}: kelmagan kunlar (${ab}) ish kunlaridan (${wd}) ko‘p bo‘lishi mumkin emas.` };
-    lines.push({ employee_id: id, work_days: wd, absent_days: ab, overtime_hours: ot });
+    lines.push({ employee_id: id, work_days: wd, absent_days: ab, overtime_hours: ot, overtime_hours_2x: ot2 });
   }
 
   const period = `${month}-01`;
   const m = await supabase
     .from("attendance_months")
-    .upsert({ company_id: u.company_id, period, status: "draft" }, { onConflict: "company_id,period" })
+    .upsert({ company_id: u.company_id, period, status: "draft", norm_days: norm }, { onConflict: "company_id,period" })
     .select("id")
     .single();
   if (m.error || !m.data) return { error: "Oy saqlanmadi. Qayta urinib ko‘ring." };

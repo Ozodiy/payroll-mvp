@@ -25,10 +25,14 @@ export type RuleSet = {
   standardDays: number;
   hoursPerDay: number;
   overtimeMultiplier: number;
+  // Rate for overtime hours after the first 2 of a day. Optional: older rule sets do not have it.
+  overtimeMultiplier2?: number;
   rules: Rule[];
 };
 
-export const RESERVED_CODES = ["base", "absence", "overtime", "bonus", "deduction", "gross", "net", "warning"];
+export const DEFAULT_OVERTIME_MULTIPLIER_2 = 2;
+
+export const RESERVED_CODES = ["base", "absence", "overtime", "overtime2", "bonus", "deduction", "gross", "net", "warning", "warning_deduction"];
 export const MAX_RULES = 30;
 
 export function defaultRuleSet(r: Rates): RuleSet {
@@ -37,19 +41,34 @@ export function defaultRuleSet(r: Rates): RuleSet {
     standardDays: r.standardDays,
     hoursPerDay: r.hoursPerDay,
     overtimeMultiplier: r.overtimeMultiplier,
+    overtimeMultiplier2: r.overtimeMultiplier2 ?? DEFAULT_OVERTIME_MULTIPLIER_2,
     rules: [
       { type: "withholding", code: "tax", label: "Income tax", pct: r.incomeTaxPct, payer: "employee", demo: true },
-      { type: "withholding", code: "social", label: "Social", pct: r.socialPct, payer: "employee", demo: true },
+      // Social tax is paid by the employer: it is a company cost and never reduces the employee's net.
+      { type: "withholding", code: "social", label: "Social", pct: r.socialPct, payer: "employer", demo: true },
     ],
   };
 }
 
-export type ParamKey = "standardDays" | "hoursPerDay" | "overtimeMultiplier";
+export type ParamKey = "standardDays" | "hoursPerDay" | "overtimeMultiplier" | "overtimeMultiplier2";
 export const PARAM_BOUNDS: Record<ParamKey, { min: number; max: number; label: string }> = {
   standardDays: { min: 1, max: 31, label: "Standart ish kunlari" },
   hoursPerDay: { min: 1, max: 24, label: "Kuniga ish soatlari" },
-  overtimeMultiplier: { min: 1, max: 5, label: "Ish vaqtidan tashqari koeffitsiyenti" },
+  overtimeMultiplier: { min: 1, max: 5, label: "Ish vaqtidan tashqari koeffitsiyenti (kunning dastlabki 2 soati)" },
+  overtimeMultiplier2: { min: 1, max: 5, label: "Ish vaqtidan tashqari koeffitsiyenti (undan keyingi soatlar)" },
 };
+
+// Value of a parameter, with the default for parameters older rule sets do not have.
+export const paramValue = (s: RuleSet, k: ParamKey): number =>
+  k === "overtimeMultiplier2" ? (s.overtimeMultiplier2 ?? DEFAULT_OVERTIME_MULTIPLIER_2) : s[k];
+
+// Warnings about a rule set, shown to the user. An approved set is never rewritten.
+export function ruleSetWarnings(s: RuleSet): string[] {
+  const out: string[] = [];
+  if (s.rules.some((r) => r.type === "withholding" && r.code === "social" && r.payer === "employee"))
+    out.push("Bu qoidalar to‘plami ijtimoiy soliqni xodimdan ushlaydi. Odatda uni ish beruvchi to‘laydi (namuna: 12%). Buxgalter bilan tekshiring.");
+  return out;
+}
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const CODE_RE = /^[a-z][a-z0-9_]{0,31}$/;
@@ -89,6 +108,7 @@ export function validateRuleSet(input: unknown): Validation {
   for (const k of Object.keys(PARAM_BOUNDS) as ParamKey[]) {
     const b = PARAM_BOUNDS[k];
     const v = x[k];
+    if (v === undefined && k === "overtimeMultiplier2") continue; // older sets
     if (!isNum(v) || v < b.min || v > b.max) errors.push(`${b.label}: ${b.min} dan ${b.max} gacha bo‘lishi kerak.`);
   }
   if (!Array.isArray(x.rules)) {
@@ -119,5 +139,7 @@ export function validateRuleSet(input: unknown): Validation {
       if (rule.payer === "employee") employeeCodes.add(rule.code);
     }
   });
+  const employeePct = (x.rules as Rule[]).reduce((t, r) => t + (r.type === "withholding" && r.payer === "employee" ? r.pct : 0), 0);
+  if (employeePct > 100) errors.push("Xodimdan ushlanadigan foizlar yig‘indisi 100 dan oshmasligi kerak.");
   return errors.length ? { ok: false, errors } : { ok: true, value: x as unknown as RuleSet };
 }

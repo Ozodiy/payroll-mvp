@@ -2,25 +2,30 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatSom } from "@/lib/format";
+import { isEmployedInMonth } from "@/lib/payroll/employment";
 
 async function Stats() {
   const supabase = await createClient();
-  const [{ count }, { data: locked }, { data: zero }, { data: am }, { data: emps }] = await Promise.all([
+  const [{ count }, { data: locked }, { data: am }, { data: emps }] = await Promise.all([
     supabase.from("employees").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("payroll_runs").select("period, total_net").eq("status", "locked").order("locked_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("employees").select("full_name").eq("status", "active").eq("base_salary", 0),
     supabase.from("attendance_months").select("id, period").order("period", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("employees").select("id, full_name").eq("status", "active"),
+    supabase.from("employees").select("id, full_name, base_salary, hire_date, termination_date, status"),
   ]);
+
+  // Warnings are about the month being worked on: the latest attendance month, else the current month.
+  const month = am ? String(am.period).slice(0, 7) : new Date().toISOString().slice(0, 7);
+  const onPayroll = (emps ?? []).filter((e) => isEmployedInMonth(e, month));
+  const zero = onPayroll.filter((e) => Number(e.base_salary) === 0);
 
   let missing: string[] = [];
   if (am) {
     const { data: lines } = await supabase.from("attendance_lines").select("employee_id").eq("attendance_month_id", am.id);
     const have = new Set((lines ?? []).map((l) => l.employee_id));
-    missing = (emps ?? []).filter((e) => !have.has(e.id)).map((e) => e.full_name);
+    missing = onPayroll.filter((e) => !have.has(e.id)).map((e) => e.full_name);
   }
   const blockers: string[] = [];
-  if (zero?.length) blockers.push(`Oylik maosh 0: ${zero.map((e) => e.full_name).join(", ")}`);
+  if (zero.length) blockers.push(`Oylik maosh 0: ${zero.map((e) => e.full_name).join(", ")}`);
   if (am && missing.length) blockers.push(`${String(am.period).slice(0, 7)} uchun davomat yo‘q: ${missing.join(", ")}`);
 
   const tile = "card flex items-start gap-4 p-5";

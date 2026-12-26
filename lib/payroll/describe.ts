@@ -1,6 +1,6 @@
 // Human-readable (Uzbek) descriptions of rules, for the rules screen.
 import { labelFor } from "./labels";
-import { PARAM_BOUNDS, type ParamKey, type Rule, type RuleSet } from "./rules";
+import { PARAM_BOUNDS, paramValue, type ParamKey, type Rule, type RuleSet } from "./rules";
 
 export const paramLabel = (k: ParamKey) => PARAM_BOUNDS[k].label;
 
@@ -14,4 +14,4 @@ export function describeRule(r: Rule): string {
 }
 
 export const paramLines = (s: RuleSet) =>
-  (Object.keys(PARAM_BOUNDS) as ParamKey[]).map((k) => `${paramLabel(k)}: ${s[k]}`);
+  (Object.keys(PARAM_BOUNDS) as ParamKey[]).map((k) => `${paramLabel(k)}: ${paramValue(s, k)}`);

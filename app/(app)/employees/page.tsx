@@ -59,7 +59,9 @@ async function List({ searchParams }: { searchParams: SP }) {
                   <td className="px-4 py-3 text-right whitespace-nowrap">{sum(r, "deduction") ? formatSom(sum(r, "deduction")) : "—"}</td>
                   <td className="px-4 py-3"><span className={"badge " + (r.status === "archived" ? "badge-slate" : "badge-green")}>{r.status === "archived" ? "Arxivda" : "Faol"}</span></td>
                   <td className="px-4 py-3">
-                    <form action={setArchived.bind(null, r.id, r.status !== "archived")}>
+                    <form action={setArchived.bind(null, r.id, r.status !== "archived")} className="flex items-center gap-2">
+                      {r.status !== "archived" && <input type="date" name="termination_date" required title="Ishdan bo‘shagan sana" aria-label="Ishdan bo‘shagan sana" className="input w-36 py-1 text-xs" />}
+                      {r.status === "archived" && r.termination_date && <span className="text-xs text-slate-500">{r.termination_date} gacha</span>}
                       <button className="text-sm font-medium text-brand-600 hover:underline">{r.status === "archived" ? "Qaytarish" : "Arxivlash"}</button>
                     </form>
                   </td>

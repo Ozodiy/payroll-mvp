@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveRuleSet } from "@/lib/payroll/ruleset";
 import { describeRule, paramLines } from "@/lib/payroll/describe";
 import { labelFor } from "@/lib/payroll/labels";
-import { validateRuleSet } from "@/lib/payroll/rules";
+import { ruleSetWarnings, validateRuleSet } from "@/lib/payroll/rules";
 import AiAssistant from "./AiAssistant";
 import RuleEditor from "./RuleEditor";
 import { approveRuleSet, deleteDraft } from "./actions";
@@ -30,6 +30,7 @@ async function Content() {
             {cur.source === "approved" ? `Tasdiqlangan · ${cur.effectiveFrom} dan` : "Namuna stavkalar (Sozlamalar)"}
           </span>
         </div>
+        {ruleSetWarnings(cur.ruleSet).map((w) => <p key={w} className="callout-amber mb-3">{w}</p>)}
         <ul className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">{paramLines(cur.ruleSet).map((l) => <li key={l}>{l}</li>)}</ul>
         <ul className="list-disc space-y-1 pl-5 text-sm">{cur.ruleSet.rules.map((r, i) => <li key={i}>{describeRule(r)}</li>)}</ul>
       </section>
@@ -54,6 +55,7 @@ async function Content() {
                   </div>
                   {v.ok ? (
                     <>
+                      {ruleSetWarnings(v.value).map((w) => <p key={w} className="callout-amber mb-2">{w}</p>)}
                       <ul className="mb-2 flex flex-wrap gap-x-6 text-xs text-slate-500">{paramLines(v.value).map((l) => <li key={l}>{l}</li>)}</ul>
                       <ul className="list-disc space-y-1 pl-5 text-sm">{v.value.rules.map((r, i) => <li key={i}>{describeRule(r)}</li>)}</ul>
                     </>

@@ -28,7 +28,7 @@ export async function resolveRuleSet(supabase: Db, companyId: string, period: st
     hoursPerDay: Number(c?.hours_per_day ?? 8),
     overtimeMultiplier: Number(c?.overtime_multiplier ?? 1.5),
     incomeTaxPct: Number(c?.income_tax_pct ?? 12),
-    socialPct: Number(c?.social_pct ?? 1),
+    socialPct: Number(c?.social_pct ?? 12),
   });
   return { ruleSet, ruleSetId: null, source: "default" };
 }

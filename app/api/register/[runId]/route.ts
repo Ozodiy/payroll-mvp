@@ -14,12 +14,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ runId: 
   if (!run || run.status !== "locked") return notFound();
   const [{ data: company }, { data: lines }] = await Promise.all([
     supabase.from("companies").select("name").single(),
-    supabase.from("payroll_lines").select("employee_snapshot, gross, tax, social, other_deductions, net").eq("run_id", run.id),
+    supabase.from("payroll_lines").select("employee_snapshot, gross, tax, social, other_deductions, net, employer_costs").eq("run_id", run.id),
   ]);
   const rows = (lines ?? [])
     .map((l) => ({
       name: (l.employee_snapshot as { full_name: string }).full_name,
       gross: Number(l.gross), tax: Number(l.tax), social: Number(l.social), other: Number(l.other_deductions), net: Number(l.net),
+      employer: ((l.employer_costs ?? []) as { amount: number }[]).reduce((t, c) => t + Number(c.amount), 0),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const period = String(run.period).slice(0, 7);

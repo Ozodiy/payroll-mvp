@@ -2,14 +2,17 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatSom } from "@/lib/format";
 import { computeMonth, isMonth } from "@/lib/payroll/run";
-import type { BreakdownLine } from "@/lib/payroll/calculate";
+import type { BreakdownLine, EmployerCost } from "@/lib/payroll/calculate";
 import { compareRuns, type SavedLine } from "@/lib/payroll/compare";
-import { labelFor, noteFor } from "@/lib/payroll/labels";
+import { employerLabel, labelFor, noteFor } from "@/lib/payroll/labels";
+import { sameLine } from "@/lib/payroll/lines";
+import { ruleSetWarnings, validateRuleSet } from "@/lib/payroll/rules";
 import RunButtons from "./RunButtons";
 
 type SP = Promise<{ month?: string }>;
-type Row = { key: string; employeeId: string; name: string; gross: number; tax: number; social: number; other: number; net: number; breakdown: BreakdownLine[] };
+type Row = { key: string; employeeId: string; name: string; gross: number; tax: number; social: number; other: number; net: number; employerCosts: EmployerCost[]; breakdown: BreakdownLine[] };
 
+const employerTotal = (r: { employerCosts: EmployerCost[] }) => r.employerCosts.reduce((s, c) => s + c.amount, 0);
 const signed = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + formatSom(Math.abs(n));
 
 function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
@@ -17,17 +20,19 @@ function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
   const th = "px-4 py-3 text-right";
   const td = "px-4 py-3 text-right whitespace-nowrap tabular-nums";
   const tile = "card p-4";
+  const employer = rows.reduce((s, r) => s + employerTotal(r), 0);
   return (
     <>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className={tile + " border-l-4 border-l-brand-500"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Hisoblangan · jami</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatSom(t("gross"))}</p></div>
         <div className={tile + " border-l-4 border-l-amber-400"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Daromad solig‘i · jami</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatSom(t("tax"))}</p></div>
         <div className={tile + " border-l-4 border-l-emerald-500"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Qo‘lga tegadigan · jami</p><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">{formatSom(t("net"))}</p></div>
+        <div className={tile + " border-l-4 border-l-slate-300"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Ish beruvchi xarajati · jami</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-700">{formatSom(employer)}</p><p className="text-xs text-slate-500">Qo‘lga tegadiganga kirmaydi</p></div>
       </div>
       <div className="card overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr><th className="px-4 py-3">Xodim</th><th className={th}>Hisoblangan</th><th className={th}>Daromad solig‘i</th><th className={th}>Ijtimoiy</th><th className={th}>Boshqa ushlamalar</th><th className={th}>Qo‘lga tegadigan</th></tr>
+            <tr><th className="px-4 py-3">Xodim</th><th className={th}>Hisoblangan</th><th className={th}>Daromad solig‘i</th><th className={th}>Ijtimoiy (xodimdan)</th><th className={th}>Boshqa ushlamalar</th><th className={th}>Qo‘lga tegadigan</th><th className={th + " text-slate-400"}>Ish beruvchi xarajati</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -42,6 +47,12 @@ function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
                           <span className="whitespace-nowrap tabular-nums">{formatSom(b.amount)}</span>
                         </li>
                       ))}
+                      {r.employerCosts.map((c, i) => (
+                        <li key={"e" + i} className="flex justify-between gap-4 border-t border-slate-200 pt-1 text-slate-500">
+                          <span>{employerLabel(c)} <span>— ish beruvchi to‘laydi, qo‘lga tegadiganga ta’sir qilmaydi</span></span>
+                          <span className="whitespace-nowrap tabular-nums">{formatSom(c.amount)}</span>
+                        </li>
+                      ))}
                     </ul>
                     {lineLinks && (
                       <a href={`/api/payslip/${r.key}`} className="btn btn-secondary btn-sm mt-2">Varaqani yuklash</a>
@@ -51,6 +62,7 @@ function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
                 <td className={td}>{formatSom(r.gross)}</td><td className={td}>{formatSom(r.tax)}</td>
                 <td className={td}>{formatSom(r.social)}</td><td className={td}>{formatSom(r.other)}</td>
                 <td className={td + " font-semibold text-emerald-700"}>{formatSom(r.net)}</td>
+                <td className={td + " text-slate-500"}>{formatSom(employerTotal(r))}</td>
               </tr>
             ))}
           </tbody>
@@ -60,6 +72,7 @@ function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
               <td className={td}>{formatSom(t("gross"))}</td><td className={td}>{formatSom(t("tax"))}</td>
               <td className={td}>{formatSom(t("social"))}</td><td className={td}>{formatSom(t("other"))}</td>
               <td className={td}>{formatSom(t("net"))}</td>
+              <td className={td + " text-slate-600"}>{formatSom(employer)}</td>
             </tr>
           </tfoot>
         </table>
@@ -71,12 +84,13 @@ function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
 async function loadSaved(supabase: Awaited<ReturnType<typeof createClient>>, runId: string): Promise<Row[]> {
   const { data: lines } = await supabase
     .from("payroll_lines")
-    .select("id, employee_id, employee_snapshot, gross, tax, social, other_deductions, net, breakdown")
+    .select("id, employee_id, employee_snapshot, gross, tax, social, other_deductions, net, breakdown, employer_costs")
     .eq("run_id", runId);
   return (lines ?? [])
     .map((l) => ({
       key: l.id, employeeId: l.employee_id, name: (l.employee_snapshot as { full_name: string }).full_name,
       gross: Number(l.gross), tax: Number(l.tax), social: Number(l.social), other: Number(l.other_deductions), net: Number(l.net),
+      employerCosts: (l.employer_costs ?? []) as EmployerCost[],
       breakdown: l.breakdown as BreakdownLine[],
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -102,7 +116,7 @@ async function Month({ searchParams }: { searchParams: SP }) {
   const calc = await computeMonth(supabase, month);
   if (!calc.ok && !calc.companyId) return <>{picker}<p className="callout-red">{calc.error}</p></>;
 
-  const { data: runs } = await supabase.from("payroll_runs").select("id, status, locked_at, total_net").eq("period", `${month}-01`);
+  const { data: runs } = await supabase.from("payroll_runs").select("id, status, locked_at, total_net, rates_snapshot").eq("period", `${month}-01`);
   const run = runs?.find((r) => r.status === "locked") ?? runs?.find((r) => r.status === "draft");
   const status: "none" | "draft" | "locked" = run ? (run.status as "draft" | "locked") : "none";
 
@@ -110,14 +124,18 @@ async function Month({ searchParams }: { searchParams: SP }) {
   const live: Row[] = calc.ok
     ? calc.rows.map((r) => ({
         key: r.employeeId, employeeId: r.employeeId, name: r.fullName, gross: r.result.gross, tax: r.result.tax, social: r.result.social,
-        other: r.result.otherDeductions, net: r.result.net, breakdown: r.result.breakdown,
+        other: r.result.otherDeductions, net: r.result.net, employerCosts: r.result.employerCosts, breakdown: r.result.breakdown,
       }))
     : [];
 
   const rows = run ? saved : live;
   const stale =
     status === "draft" && calc.ok &&
-    (live.length !== saved.length || live.some((l) => saved.find((s) => s.employeeId === l.employeeId)?.net !== l.net));
+    (live.length !== saved.length ||
+      live.some((l) => {
+        const sv = saved.find((x) => x.employeeId === l.employeeId);
+        return !sv || !sameLine(sv, l);
+      }));
 
   // Compare with the latest EARLIER locked run (saved lines only; no calculate()).
   let changes: ReturnType<typeof compareRuns> | null = null;
@@ -132,6 +150,8 @@ async function Month({ searchParams }: { searchParams: SP }) {
     }
   }
 
+  const snap = run ? validateRuleSet(run.rates_snapshot) : null;
+  const warnings = snap?.ok ? ruleSetWarnings(snap.value) : calc.ok ? ruleSetWarnings(calc.ruleSet) : [];
   const lockedAt = run?.locked_at ? new Date(run.locked_at).toISOString().slice(0, 16).replace("T", " ") : null;
   return (
     <>
@@ -145,6 +165,7 @@ async function Month({ searchParams }: { searchParams: SP }) {
           <a href={`/api/register/${run.id}`} className="btn btn-secondary btn-sm">Reyestrni yuklash</a>
         )}
       </div>
+      {warnings.map((w) => <p key={w} className="callout-amber mb-3">{w}</p>)}
       {stale && <p className="callout-amber mb-3">Davomat yoki xodim ma’lumoti qoralamadan keyin o‘zgargan. Yangilash uchun Qayta hisoblash tugmasini bosing.</p>}
       {!calc.ok && status === "none" && <p className="mb-3 text-slate-700">{calc.error}</p>}
       {calc.ok && calc.blockers.length > 0 && status !== "locked" && (

@@ -52,6 +52,7 @@ export async function saveDraft(month: string): Promise<RunState> {
       other_deductions: r.result.otherDeductions,
       net: r.result.net,
       breakdown: r.result.breakdown,
+      employer_costs: r.result.employerCosts,
     })),
   );
   if (lines.error) return { error: "Ish haqi qatorlari saqlanmadi. Qayta urinib ko‘ring." };

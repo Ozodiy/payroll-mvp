@@ -4,7 +4,7 @@ import { useActionState } from "react";
 
 type Values = {
   full_name?: string; position?: string | null; hire_date?: string | null;
-  base_salary?: number; status?: string; bonus?: number; deduction?: number;
+  base_salary?: number; status?: string; termination_date?: string | null; bonus?: number; deduction?: number;
 };
 type Action = (prev: { error?: string } | undefined, form: FormData) => Promise<{ error?: string } | undefined>;
 
@@ -36,6 +36,9 @@ export default function EmployeeForm({ action, values = {} }: { action: Action; 
           <option value="active">Faol</option>
           <option value="archived">Arxivda</option>
         </select>
+      </label>
+      <label className="block text-sm font-medium text-slate-700">Ishdan bo‘shagan sana (arxivlashda majburiy)
+        <input name="termination_date" type="date" defaultValue={values.termination_date ?? ""} className={input} />
       </label>
       {state?.error && <p className="callout-red">{state.error}</p>}
       <div className="flex gap-3">

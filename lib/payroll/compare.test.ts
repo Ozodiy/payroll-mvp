@@ -14,7 +14,7 @@ describe("compareRuns", () => {
     const cur = [line("a", 3_828_000), line("b", 3_480_000, { absence: -400_000 })];
     const r = compareRuns(prev, cur);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ employeeId: "b", prev: 3_828_000, net: 3_480_000, diff: -348_000, reason: "To‘lanmagan kelmaslik" });
+    expect(r[0]).toMatchObject({ employeeId: "b", prev: 3_828_000, net: 3_480_000, diff: -348_000, reason: "To‘lanmagan kunlar" });
   });
   it("returns nothing when every net is the same", () => {
     expect(compareRuns([line("a", 1)], [line("a", 1)])).toEqual([]);

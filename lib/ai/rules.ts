@@ -1,7 +1,7 @@
 // AI rule assistant. The model only DRAFTS proposals from a company's own policy text.
 // Everything it returns is validated here; nothing is applied without a human approving a draft.
 import Anthropic from "@anthropic-ai/sdk";
-import { PARAM_BOUNDS, validateRule, validateRuleSet, type ParamKey, type Rule, type RuleSet } from "@/lib/payroll/rules";
+import { PARAM_BOUNDS, paramValue, validateRule, validateRuleSet, type ParamKey, type Rule, type RuleSet } from "@/lib/payroll/rules";
 
 export const MODEL = "claude-opus-5-5";
 export const MIN_POLICY_CHARS = 20;
@@ -33,7 +33,7 @@ Rule types:
 - withholding: a percent taken from gross pay. payer "employee" reduces the employee's net; payer "employer" is a company cost that does not reduce net. "base_after" lists codes of earlier employee withholdings that are subtracted from the base first (empty list = base is gross).
 - bonus_pct: a company-wide bonus as a percent of base salary.
 - deduction_cap: caps an employee's fixed deduction at max_pct percent of gross.
-Parameters you may change: standardDays (work days per month), hoursPerDay, overtimeMultiplier.
+Parameters you may change: standardDays (work days per month), hoursPerDay, overtimeMultiplier (overtime rate for the first 2 hours of a day), overtimeMultiplier2 (overtime rate for hours after that).
 For fields that do not apply to a rule type use 0 for numbers, "none" for payer and [] for base_after.`;
 
 const strObj = (props: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(props), properties: props });
@@ -95,8 +95,8 @@ export function buildProposal(raw: unknown, policy: string, current: RuleSet): P
     const value = Number(x.value);
     if (!Number.isFinite(value) || value < b.min || value > b.max) { out.rejected.push({ text: label, reason: `Qiymat ${b.min}–${b.max} oralig‘ida emas.` }); continue; }
     if (!quoteInText(quote, policy)) { out.rejected.push({ text: label, reason: "Keltirilgan matn hujjatda topilmadi." }); continue; }
-    if (value === current[key]) continue;
-    out.params.push({ key, from: current[key], to: value, quote });
+    if (value === paramValue(current, key)) continue;
+    out.params.push({ key, from: paramValue(current, key), to: value, quote });
   }
 
   for (const it of arr(r.rules)) {
@@ -191,5 +191,5 @@ export function checkSelection(
     if (err) return { ok: false, error: err };
     if (!quoteInText(String(r.quote ?? ""), policy)) return { ok: false, error: "Keltirilgan matn hujjatda topilmadi." };
   }
-  return { ok: true, params: sel.params.map((p) => ({ ...p, from: current[p.key] })), rules: sel.rules };
+  return { ok: true, params: sel.params.map((p) => ({ ...p, from: paramValue(current, p.key) })), rules: sel.rules };
 }
