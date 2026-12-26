@@ -35,7 +35,7 @@ const people = [
 ];
 
 // Delete order respects foreign keys (runs cascade to lines).
-for (const t of ["payroll_runs", "attendance_months", "pay_components", "employees"]) {
+for (const t of ["payroll_runs", "rule_sets", "attendance_months", "pay_components", "employees"]) {
   const r = await db.from(t).delete().eq("company_id", cid);
   if (r.error) { console.error(`Reset failed on ${t}:`, r.error.message); process.exit(1); }
 }

@@ -1,4 +1,6 @@
-import { calculate, type PayrollResult, type Rates } from "./calculate";
+import { calculateWithRules, type PayrollResult } from "./calculate";
+import { resolveRuleSet } from "./ruleset";
+import type { RuleSet } from "./rules";
 import type { createClient } from "@/lib/supabase/server";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -20,7 +22,8 @@ export type MonthCompute =
   | {
       ok: true;
       companyId: string;
-      rates: Rates;
+      ruleSet: RuleSet;
+      ruleSetId: string | null;
       rows: RunEmployee[];
       blockers: string[];
     };
@@ -31,16 +34,10 @@ export const isMonth = (m: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 export async function computeMonth(supabase: Db, month: string): Promise<MonthCompute> {
   const { data: u } = await supabase.from("users").select("company_id").single();
   if (!u) return { ok: false, error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
-  const { data: c } = await supabase.from("companies").select("*").eq("id", u.company_id).single();
+  const { data: c } = await supabase.from("companies").select("id").eq("id", u.company_id).single();
   if (!c) return { ok: false, error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
 
-  const rates: Rates = {
-    standardDays: Number(c.standard_days),
-    hoursPerDay: Number(c.hours_per_day),
-    overtimeMultiplier: Number(c.overtime_multiplier),
-    incomeTaxPct: Number(c.income_tax_pct),
-    socialPct: Number(c.social_pct),
-  };
+  const { ruleSet, ruleSetId } = await resolveRuleSet(supabase, u.company_id, `${month}-01`);
 
   const { data: am } = await supabase.from("attendance_months").select("id").eq("period", `${month}-01`).maybeSingle();
   if (!am) return { ok: false, companyId: u.company_id, error: "Ish haqidan oldin shu oy davomatini saqlang." };
@@ -58,10 +55,10 @@ export async function computeMonth(supabase: Db, month: string): Promise<MonthCo
     if (!l) { blockers.push(e.full_name); continue; }
     const comps = (e.pay_components as { kind: string; label: string; amount: number }[]).map((p) => ({ ...p, amount: Number(p.amount) }));
     const sum = (k: string) => comps.filter((p) => p.kind === k).reduce((s, p) => s + p.amount, 0);
-    const result = calculate(
+    const result = calculateWithRules(
       { baseSalary: Number(e.base_salary), fixedBonus: sum("bonus"), fixedDeduction: sum("deduction") },
       { workDays: Number(l.work_days), absentDays: Number(l.absent_days), overtimeHours: Number(l.overtime_hours) },
-      rates,
+      ruleSet,
     );
     rows.push({
       employeeId: e.id,
@@ -70,5 +67,5 @@ export async function computeMonth(supabase: Db, month: string): Promise<MonthCo
       result,
     });
   }
-  return { ok: true, companyId: u.company_id, rates, rows, blockers };
+  return { ok: true, companyId: u.company_id, ruleSet, ruleSetId, rows, blockers };
 }

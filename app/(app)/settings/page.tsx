@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { saveSettings } from "./actions";
@@ -42,6 +43,10 @@ export default function SettingsPage() {
         <SettingsForm />
       </Suspense>
       <p className="callout-amber mt-4">Stavkalar namuna. Bu yuridik maslahat emas.</p>
+      <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
+        <p className="text-sm text-slate-600">Kompaniya qoidalari (ushlamalar, mukofotlar, chegaralar) va AI yordamchi.<br />Tasdiqlangan qoidalar to‘plami bo‘lsa, ish haqi o‘shandan hisoblanadi.</p>
+        <Link href="/settings/rules" className="btn btn-primary">Qoidalar →</Link>
+      </div>
     </div>
   );
 }

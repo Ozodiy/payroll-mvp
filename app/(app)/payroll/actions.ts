@@ -26,14 +26,14 @@ export async function saveDraft(month: string): Promise<RunState> {
   let runId = runs?.find((r) => r.status === "draft")?.id as string | undefined;
 
   if (runId) {
-    const up = await supabase.from("payroll_runs").update({ rates_snapshot: calc.rates, total_net: totalNet }).eq("id", runId).eq("status", "draft");
+    const up = await supabase.from("payroll_runs").update({ rates_snapshot: calc.ruleSet, rule_set_id: calc.ruleSetId, total_net: totalNet }).eq("id", runId).eq("status", "draft");
     if (up.error) return { error: "Qoralamani yangilab bo‘lmadi. Qayta urinib ko‘ring." };
     const del = await supabase.from("payroll_lines").delete().eq("run_id", runId);
     if (del.error) return { error: "Qoralama qatorlarini almashtirib bo‘lmadi. Qayta urinib ko‘ring." };
   } else {
     const ins = await supabase
       .from("payroll_runs")
-      .insert({ company_id: calc.companyId, period, status: "draft", rates_snapshot: calc.rates, total_net: totalNet })
+      .insert({ company_id: calc.companyId, period, status: "draft", rates_snapshot: calc.ruleSet, rule_set_id: calc.ruleSetId, total_net: totalNet })
       .select("id")
       .single();
     if (ins.error || !ins.data) return { error: "Qoralama yaratib bo‘lmadi. Qayta urinib ko‘ring." };

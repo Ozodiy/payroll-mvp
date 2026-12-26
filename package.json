@@ -9,9 +9,11 @@
     "lint": "eslint",
     "test": "vitest run",
     "setup:admin": "node --env-file=.env.local scripts/setup-admin.mjs",
-    "seed:reset": "node --env-file=.env.local scripts/seed.mjs"
+    "seed:reset": "node --env-file=.env.local scripts/seed.mjs",
+    "eval:rules": "node --env-file=.env.local scripts/eval-rules.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
