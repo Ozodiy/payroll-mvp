@@ -14,49 +14,57 @@ const signed = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + formatSom(Mat
 
 function Table({ rows, lineLinks }: { rows: Row[]; lineLinks: boolean }) {
   const t = (k: "gross" | "tax" | "social" | "other" | "net") => rows.reduce((s, r) => s + r[k], 0);
-  const th = "p-2 text-right";
-  const td = "p-2 text-right whitespace-nowrap";
+  const th = "px-4 py-3 text-right";
+  const td = "px-4 py-3 text-right whitespace-nowrap tabular-nums";
+  const tile = "card p-4";
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b text-slate-500">
-          <tr><th className="p-2">Xodim</th><th className={th}>Hisoblangan</th><th className={th}>Daromad solig‘i</th><th className={th}>Ijtimoiy</th><th className={th}>Boshqa ushlamalar</th><th className={th}>Qo‘lga tegadigan</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-b align-top">
-              <td className="p-2">
-                <details>
-                  <summary className="cursor-pointer font-medium">{r.name}</summary>
-                  <ul className="mt-2 space-y-1 text-xs text-slate-700">
-                    {r.breakdown.map((b, i) => (
-                      <li key={i} className="flex justify-between gap-4">
-                        <span>{labelFor(b)}{noteFor(b) ? <span className="text-slate-500"> — {noteFor(b)}</span> : null}</span>
-                        <span className="whitespace-nowrap">{formatSom(b.amount)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {lineLinks && (
-                    <a href={`/api/payslip/${r.key}`} className="mt-2 inline-block text-xs underline">Varaqani yuklash</a>
-                  )}
-                </details>
-              </td>
-              <td className={td}>{formatSom(r.gross)}</td><td className={td}>{formatSom(r.tax)}</td>
-              <td className={td}>{formatSom(r.social)}</td><td className={td}>{formatSom(r.other)}</td>
-              <td className={td + " font-medium"}>{formatSom(r.net)}</td>
+    <>
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <div className={tile + " border-l-4 border-l-brand-500"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Hisoblangan · jami</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatSom(t("gross"))}</p></div>
+        <div className={tile + " border-l-4 border-l-amber-400"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Daromad solig‘i · jami</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatSom(t("tax"))}</p></div>
+        <div className={tile + " border-l-4 border-l-emerald-500"}><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Qo‘lga tegadigan · jami</p><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">{formatSom(t("net"))}</p></div>
+      </div>
+      <div className="card overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr><th className="px-4 py-3">Xodim</th><th className={th}>Hisoblangan</th><th className={th}>Daromad solig‘i</th><th className={th}>Ijtimoiy</th><th className={th}>Boshqa ushlamalar</th><th className={th}>Qo‘lga tegadigan</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className="border-t border-slate-100 align-top transition hover:bg-slate-50">
+                <td className="px-4 py-3">
+                  <details>
+                    <summary className="cursor-pointer font-medium text-slate-900">{r.name}</summary>
+                    <ul className="mt-2 space-y-1 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+                      {r.breakdown.map((b, i) => (
+                        <li key={i} className="flex justify-between gap-4">
+                          <span>{labelFor(b)}{noteFor(b) ? <span className="text-slate-500"> — {noteFor(b)}</span> : null}</span>
+                          <span className="whitespace-nowrap tabular-nums">{formatSom(b.amount)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {lineLinks && (
+                      <a href={`/api/payslip/${r.key}`} className="btn btn-secondary btn-sm mt-2">Varaqani yuklash</a>
+                    )}
+                  </details>
+                </td>
+                <td className={td}>{formatSom(r.gross)}</td><td className={td}>{formatSom(r.tax)}</td>
+                <td className={td}>{formatSom(r.social)}</td><td className={td}>{formatSom(r.other)}</td>
+                <td className={td + " font-semibold text-emerald-700"}>{formatSom(r.net)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-brand-200 bg-brand-50 font-semibold text-brand-900">
+              <td className="px-4 py-3">Jami ({rows.length})</td>
+              <td className={td}>{formatSom(t("gross"))}</td><td className={td}>{formatSom(t("tax"))}</td>
+              <td className={td}>{formatSom(t("social"))}</td><td className={td}>{formatSom(t("other"))}</td>
+              <td className={td}>{formatSom(t("net"))}</td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="font-semibold">
-            <td className="p-2">Jami ({rows.length})</td>
-            <td className={td}>{formatSom(t("gross"))}</td><td className={td}>{formatSom(t("tax"))}</td>
-            <td className={td}>{formatSom(t("social"))}</td><td className={td}>{formatSom(t("other"))}</td>
-            <td className={td}>{formatSom(t("net"))}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+          </tfoot>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -86,13 +94,13 @@ async function Month({ searchParams }: { searchParams: SP }) {
 
   const picker = (
     <form className="mb-4 flex items-center gap-3">
-      <label className="text-sm">Oy <input type="month" name="month" defaultValue={month} className="ml-1 rounded border p-1" /></label>
-      <button className="rounded border px-3 py-1 text-sm">Ochish</button>
+      <label className="text-sm">Oy <input type="month" name="month" defaultValue={month} className="input ml-1 w-auto py-1.5" /></label>
+      <button className="btn btn-secondary">Ochish</button>
     </form>
   );
 
   const calc = await computeMonth(supabase, month);
-  if (!calc.ok && !calc.companyId) return <>{picker}<p className="text-red-600">{calc.error}</p></>;
+  if (!calc.ok && !calc.companyId) return <>{picker}<p className="callout-red">{calc.error}</p></>;
 
   const { data: runs } = await supabase.from("payroll_runs").select("id, status, locked_at, total_net").eq("period", `${month}-01`);
   const run = runs?.find((r) => r.status === "locked") ?? runs?.find((r) => r.status === "draft");
@@ -129,34 +137,34 @@ async function Month({ searchParams }: { searchParams: SP }) {
     <>
       {picker}
       <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-        <span className={status === "locked" ? "rounded bg-green-100 px-2 py-1 text-green-800" : "rounded bg-amber-100 px-2 py-1 text-amber-800"}>
+        <span className={"badge " + (status === "locked" ? "badge-green" : status === "draft" ? "badge-amber" : "badge-blue")}>
           {status === "locked" ? "Qulflangan" : status === "draft" ? "Qoralama" : "Ko‘rinish — saqlanmagan"}
         </span>
         {lockedAt && <span className="text-slate-500">Qulflangan: {lockedAt}</span>}
         {status === "locked" && run && (
-          <a href={`/api/register/${run.id}`} className="rounded border px-3 py-1">Reyestrni yuklash</a>
+          <a href={`/api/register/${run.id}`} className="btn btn-secondary btn-sm">Reyestrni yuklash</a>
         )}
       </div>
-      {stale && <p className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800">Davomat yoki xodim ma’lumoti qoralamadan keyin o‘zgargan. Yangilash uchun Qayta hisoblash tugmasini bosing.</p>}
+      {stale && <p className="callout-amber mb-3">Davomat yoki xodim ma’lumoti qoralamadan keyin o‘zgargan. Yangilash uchun Qayta hisoblash tugmasini bosing.</p>}
       {!calc.ok && status === "none" && <p className="mb-3 text-slate-700">{calc.error}</p>}
       {calc.ok && calc.blockers.length > 0 && status !== "locked" && (
-        <div className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm">
-          <p className="font-medium text-red-700">To‘siqlar — davomat yo‘q, bu hisobdan chiqarildi:</p>
-          <p className="text-red-700">{calc.blockers.join(", ")}</p>
+        <div className="callout-red mb-3">
+          <p className="font-semibold">To‘siqlar — davomat yo‘q, bu hisobdan chiqarildi:</p>
+          <p>{calc.blockers.join(", ")}</p>
         </div>
       )}
-      <div className="mb-4"><RunButtons month={month} status={status} canRun={calc.ok && calc.rows.length > 0} /></div>
+      <div className="mb-5"><RunButtons month={month} status={status} canRun={calc.ok && calc.rows.length > 0} /></div>
       {rows.length > 0 && <Table rows={rows} lineLinks={status === "locked"} />}
       {changes && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-lg font-semibold">O‘tgan oyga nisbatan</h2>
+        <section className="card mt-6 p-5">
+          <h2 className="mb-3 text-lg font-bold text-slate-900">O‘tgan oyga nisbatan</h2>
           {changes.length === 0 ? (
             <p className="text-sm text-slate-700">O‘tgan oy bilan farq yo‘q.</p>
           ) : (
             <ul className="space-y-1 text-sm">
               {changes.map((c) => (
                 <li key={c.employeeId}>
-                  <span className="font-medium">{c.name}</span>: {c.prev === null ? "—" : formatSom(c.prev)} → {formatSom(c.net)} ({signed(c.diff)}) — {c.reason}
+                  <span className="font-medium">{c.name}</span>: {c.prev === null ? "—" : formatSom(c.prev)} → {formatSom(c.net)} (<span className={c.diff < 0 ? "font-semibold text-rose-600" : "font-semibold text-emerald-600"}>{signed(c.diff)}</span>) — <span className="text-slate-600">{c.reason}</span>
                 </li>
               ))}
             </ul>
@@ -171,7 +179,7 @@ async function Month({ searchParams }: { searchParams: SP }) {
 export default function PayrollPage({ searchParams }: { searchParams: SP }) {
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-semibold">Ish haqi</h1>
+      <h1 className="page-title">Ish haqi</h1>
       <Suspense fallback={<p className="text-slate-500">Yuklanmoqda…</p>}>
         <Month searchParams={searchParams} />
       </Suspense>

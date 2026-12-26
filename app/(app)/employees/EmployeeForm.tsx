@@ -10,39 +10,39 @@ type Action = (prev: { error?: string } | undefined, form: FormData) => Promise<
 
 export default function EmployeeForm({ action, values = {} }: { action: Action; values?: Values }) {
   const [state, formAction, pending] = useActionState(action, undefined);
-  const input = "mt-1 w-full rounded border p-2";
+  const input = "input mt-1";
   return (
-    <form action={formAction} className="max-w-md space-y-3">
-      <label className="block text-sm">To‘liq ism
+    <form action={formAction} className="card max-w-lg space-y-4 p-6">
+      <label className="block text-sm font-medium text-slate-700">To‘liq ism
         <input name="full_name" required defaultValue={values.full_name} className={input} />
       </label>
-      <label className="block text-sm">Lavozim
+      <label className="block text-sm font-medium text-slate-700">Lavozim
         <input name="position" defaultValue={values.position ?? ""} className={input} />
       </label>
-      <label className="block text-sm">Ishga olingan sana
+      <label className="block text-sm font-medium text-slate-700">Ishga olingan sana
         <input name="hire_date" type="date" defaultValue={values.hire_date ?? ""} className={input} />
       </label>
-      <label className="block text-sm">Oylik maosh (so‘m)
+      <label className="block text-sm font-medium text-slate-700">Oylik maosh (so‘m)
         <input name="base_salary" type="number" min="0" step="1" required defaultValue={values.base_salary ?? 0} className={input} />
       </label>
-      <label className="block text-sm">Qat’iy mukofot (so‘m)
+      <label className="block text-sm font-medium text-slate-700">Qat’iy mukofot (so‘m)
         <input name="bonus" type="number" min="0" step="1" defaultValue={values.bonus ?? 0} className={input} />
       </label>
-      <label className="block text-sm">Qat’iy ushlama (so‘m)
+      <label className="block text-sm font-medium text-slate-700">Qat’iy ushlama (so‘m)
         <input name="deduction" type="number" min="0" step="1" defaultValue={values.deduction ?? 0} className={input} />
       </label>
-      <label className="block text-sm">Holat
+      <label className="block text-sm font-medium text-slate-700">Holat
         <select name="status" defaultValue={values.status ?? "active"} className={input}>
           <option value="active">Faol</option>
           <option value="archived">Arxivda</option>
         </select>
       </label>
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p className="callout-red">{state.error}</p>}
       <div className="flex gap-3">
-        <button disabled={pending} className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">
+        <button disabled={pending} className="btn btn-primary">
           {pending ? "Saqlanmoqda…" : "Saqlash"}
         </button>
-        <Link href="/employees" className="px-4 py-2 text-slate-600 hover:underline">Bekor qilish</Link>
+        <Link href="/employees" className="btn btn-secondary">Bekor qilish</Link>
       </div>
     </form>
   );

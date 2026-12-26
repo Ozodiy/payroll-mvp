@@ -23,34 +23,48 @@ async function Stats() {
   if (zero?.length) blockers.push(`Oylik maosh 0: ${zero.map((e) => e.full_name).join(", ")}`);
   if (am && missing.length) blockers.push(`${String(am.period).slice(0, 7)} uchun davomat yo‘q: ${missing.join(", ")}`);
 
-  const card = "rounded border bg-white p-4";
+  const tile = "card flex items-start gap-4 p-5";
+  const chip = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl";
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className={card}>
-          <p className="text-sm text-slate-500">Xodimlar soni</p>
-          <p className="text-3xl font-semibold">{count ?? 0}</p>
-          <Link href="/employees" className="text-sm hover:underline">Xodimlarni ko‘rish</Link>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={tile}>
+          <span className={chip + " bg-brand-100 text-brand-700"}>👥</span>
+          <div>
+            <p className="text-sm font-medium text-slate-500">Xodimlar soni</p>
+            <p className="text-3xl font-bold text-slate-900">{count ?? 0}</p>
+            <Link href="/employees" className="text-sm font-medium text-brand-600 hover:underline">Xodimlarni ko‘rish</Link>
+          </div>
         </div>
-        <div className={card}>
-          <p className="text-sm text-slate-500">Oxirgi qulflangan oy</p>
-          {locked ? (
-            <>
-              <p className="text-3xl font-semibold">{formatSom(Number(locked.total_net))} <span className="text-base font-normal text-slate-500">qo‘lga tegadigan</span></p>
-              <p className="text-sm text-slate-600">{String(locked.period).slice(0, 7)}</p>
-            </>
-          ) : (
-            <p className="mt-1 text-lg">Hali qulflangan oy yo‘q</p>
-          )}
-          <Link href="/payroll" className="text-sm hover:underline">Ish haqi bo‘limini ochish</Link>
+        <div className={tile}>
+          <span className={chip + " bg-emerald-100 text-emerald-700"}>💰</span>
+          <div>
+            <p className="text-sm font-medium text-slate-500">Oxirgi qulflangan oy</p>
+            {locked ? (
+              <>
+                <p className="text-3xl font-bold text-slate-900">{formatSom(Number(locked.total_net))}</p>
+                <p className="text-sm text-slate-500">{String(locked.period).slice(0, 7)} · qo‘lga tegadigan</p>
+              </>
+            ) : (
+              <p className="mt-1 text-lg font-semibold text-slate-700">Hali qulflangan oy yo‘q</p>
+            )}
+            <Link href="/payroll" className="text-sm font-medium text-brand-600 hover:underline">Ish haqi bo‘limini ochish</Link>
+          </div>
+        </div>
+        <div className={tile + " sm:col-span-2 lg:col-span-1"}>
+          <span className={chip + (blockers.length ? " bg-amber-100 text-amber-700" : " bg-emerald-100 text-emerald-700")}>{blockers.length ? "⚠️" : "✅"}</span>
+          <div>
+            <p className="text-sm font-medium text-slate-500">To‘siqlar</p>
+            <p className="text-3xl font-bold text-slate-900">{blockers.length}</p>
+          </div>
         </div>
       </div>
-      <div className={card + " mt-4"}>
-        <p className="mb-1 font-medium">To‘siqlar</p>
+      <div className="card mt-4 p-5">
+        <p className="mb-2 font-semibold text-slate-900">To‘siqlar</p>
         {blockers.length === 0 ? (
-          <p className="text-sm text-green-700">To‘siq yo‘q.</p>
+          <p className="text-sm font-medium text-emerald-700">To‘siq yo‘q.</p>
         ) : (
-          <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+          <ul className="space-y-2 text-sm">{blockers.map((b) => <li key={b} className="callout-red">{b}</li>)}</ul>
         )}
       </div>
     </>
@@ -60,7 +74,7 @@ async function Stats() {
 export default function DashboardPage() {
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-semibold">Boshqaruv</h1>
+      <h1 className="page-title">Boshqaruv</h1>
       <Suspense fallback={<p className="text-slate-500">Yuklanmoqda…</p>}>
         <Stats />
       </Suspense>

@@ -21,7 +21,7 @@ async function Edit({ params }: { params: Promise<{ id: string }> }) {
 export default function EditEmployeePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-semibold">Xodimni tahrirlash</h1>
+      <h1 className="page-title">Xodimni tahrirlash</h1>
       <Suspense fallback={<p className="text-slate-500">Yuklanmoqda…</p>}>
         <Edit params={params} />
       </Suspense>

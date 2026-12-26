@@ -5,13 +5,19 @@ import { login } from "./actions";
 export default function LoginPage() {
   const [state, action, pending] = useActionState(login, undefined);
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <form action={action} className="w-full max-w-sm space-y-4 rounded-lg border bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Hisob — kirish</h1>
-        <input name="email" type="email" required placeholder="Elektron pochta" className="w-full rounded border p-2" />
-        <input name="password" type="password" required placeholder="Parol" className="w-full rounded border p-2" />
-        {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-        <button disabled={pending} className="w-full rounded bg-slate-900 p-2 text-white disabled:opacity-50">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-600 via-indigo-800 to-slate-900 p-4">
+      <form action={action} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-2xl">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-sky-400 text-xl font-bold text-white shadow">H</span>
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Hisob</h1>
+            <p className="text-sm text-slate-500">Kirish</p>
+          </div>
+        </div>
+        <input name="email" type="email" required placeholder="Elektron pochta" className="input" />
+        <input name="password" type="password" required placeholder="Parol" className="input" />
+        {state?.error && <p className="callout-red">{state.error}</p>}
+        <button disabled={pending} className="btn btn-primary w-full py-2.5">
           {pending ? "Kirilmoqda…" : "Kirish"}
         </button>
       </form>
