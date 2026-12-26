@@ -2,11 +2,11 @@ import Link from "next/link";
 import { logout } from "../login/actions";
 
 const nav = [
-  ["Dashboard", "/dashboard"],
-  ["Employees", "/employees"],
-  ["Attendance", "/attendance"],
-  ["Payroll", "/payroll"],
-  ["Settings", "/settings"],
+  ["Boshqaruv", "/dashboard"],
+  ["Xodimlar", "/employees"],
+  ["Davomat", "/attendance"],
+  ["Ish haqi", "/payroll"],
+  ["Sozlamalar", "/settings"],
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -20,7 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <Link key={href} href={href} className="hover:underline">{label}</Link>
             ))}
           </nav>
-          <form action={logout}><button className="text-sm text-slate-600 hover:underline">Sign out</button></form>
+          <form action={logout}><button className="text-sm text-slate-600 hover:underline">Chiqish</button></form>
         </div>
       </header>
       <main className="mx-auto max-w-5xl p-4">{children}</main>

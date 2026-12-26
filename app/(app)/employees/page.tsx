@@ -14,7 +14,7 @@ async function List({ searchParams }: { searchParams: SP }) {
   if (!showArchived) query = query.eq("status", "active");
   if (q.trim()) query = query.ilike("full_name", `%${q.trim().replace(/[%,]/g, "")}%`);
   const { data, error } = await query;
-  if (error) return <p className="text-red-600">Could not load employees. Please refresh the page.</p>;
+  if (error) return <p className="text-red-600">Xodimlar yuklanmadi. Sahifani yangilang.</p>;
   const rows = data ?? [];
   const sum = (r: (typeof rows)[number], k: string) =>
     (r.pay_components as { kind: string; amount: number }[]).filter((c) => c.kind === k).reduce((s, c) => s + Number(c.amount), 0);
@@ -22,23 +22,23 @@ async function List({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <form className="mb-4 flex flex-wrap items-center gap-3">
-        <input name="q" defaultValue={q} placeholder="Search by name" className="rounded border p-2" />
+        <input name="q" defaultValue={q} placeholder="Ism bo‘yicha qidirish" className="rounded border p-2" />
         <label className="flex items-center gap-1 text-sm">
-          <input type="checkbox" name="archived" value="1" defaultChecked={showArchived} /> Show archived
+          <input type="checkbox" name="archived" value="1" defaultChecked={showArchived} /> Arxivdagilarni ko‘rsatish
         </label>
-        <button className="rounded border px-3 py-2 text-sm">Search</button>
-        <span className="text-sm text-slate-500">{rows.length} employees</span>
+        <button className="rounded border px-3 py-2 text-sm">Qidirish</button>
+        <span className="text-sm text-slate-500">{rows.length} xodim</span>
       </form>
       {rows.length === 0 ? (
-        <p className="text-slate-600">No employees found. Add one with the button above.</p>
+        <p className="text-slate-600">Xodim topilmadi. Yuqoridagi tugma orqali qo‘shing.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b text-slate-500">
               <tr>
-                <th className="p-2">Name</th><th className="p-2">Position</th><th className="p-2">Hired</th>
-                <th className="p-2 text-right">Base salary</th><th className="p-2 text-right">Bonus</th>
-                <th className="p-2 text-right">Deduction</th><th className="p-2">Status</th><th className="p-2" />
+                <th className="p-2">Xodim</th><th className="p-2">Lavozim</th><th className="p-2">Ishga olingan</th>
+                <th className="p-2 text-right">Oylik maosh</th><th className="p-2 text-right">Mukofot</th>
+                <th className="p-2 text-right">Ushlama</th><th className="p-2">Holat</th><th className="p-2" />
               </tr>
             </thead>
             <tbody>
@@ -50,10 +50,10 @@ async function List({ searchParams }: { searchParams: SP }) {
                   <td className="p-2 text-right whitespace-nowrap">{formatSom(Number(r.base_salary))}</td>
                   <td className="p-2 text-right whitespace-nowrap">{sum(r, "bonus") ? formatSom(sum(r, "bonus")) : "—"}</td>
                   <td className="p-2 text-right whitespace-nowrap">{sum(r, "deduction") ? formatSom(sum(r, "deduction")) : "—"}</td>
-                  <td className="p-2">{r.status}</td>
+                  <td className="p-2">{r.status === "archived" ? "Arxivda" : "Faol"}</td>
                   <td className="p-2">
                     <form action={setArchived.bind(null, r.id, r.status !== "archived")}>
-                      <button className="text-slate-600 hover:underline">{r.status === "archived" ? "Restore" : "Archive"}</button>
+                      <button className="text-slate-600 hover:underline">{r.status === "archived" ? "Qaytarish" : "Arxivlash"}</button>
                     </form>
                   </td>
                 </tr>
@@ -70,10 +70,10 @@ export default function EmployeesPage({ searchParams }: { searchParams: SP }) {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Employees</h1>
-        <Link href="/employees/new" className="rounded bg-slate-900 px-4 py-2 text-sm text-white">Add employee</Link>
+        <h1 className="text-2xl font-semibold">Xodimlar</h1>
+        <Link href="/employees/new" className="rounded bg-slate-900 px-4 py-2 text-sm text-white">Xodim qo‘shish</Link>
       </div>
-      <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-slate-500">Yuklanmoqda…</p>}>
         <List searchParams={searchParams} />
       </Suspense>
     </div>

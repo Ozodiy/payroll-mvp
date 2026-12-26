@@ -30,9 +30,9 @@ export const isMonth = (m: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 // Loads data and runs calculate() per employee. The only maths is calculate().
 export async function computeMonth(supabase: Db, month: string): Promise<MonthCompute> {
   const { data: u } = await supabase.from("users").select("company_id").single();
-  if (!u) return { ok: false, error: "No company found for this user. Run the seed first." };
+  if (!u) return { ok: false, error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
   const { data: c } = await supabase.from("companies").select("*").eq("id", u.company_id).single();
-  if (!c) return { ok: false, error: "No company found for this user. Run the seed first." };
+  if (!c) return { ok: false, error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
 
   const rates: Rates = {
     standardDays: Number(c.standard_days),
@@ -43,7 +43,7 @@ export async function computeMonth(supabase: Db, month: string): Promise<MonthCo
   };
 
   const { data: am } = await supabase.from("attendance_months").select("id").eq("period", `${month}-01`).maybeSingle();
-  if (!am) return { ok: false, companyId: u.company_id, error: "Save attendance for this month before running payroll." };
+  if (!am) return { ok: false, companyId: u.company_id, error: "Ish haqidan oldin shu oy davomatini saqlang." };
 
   const [{ data: emps }, { data: lines }] = await Promise.all([
     supabase.from("employees").select("id, full_name, position, base_salary, pay_components(kind, label, amount)").eq("status", "active").order("full_name"),

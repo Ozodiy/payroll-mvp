@@ -43,12 +43,12 @@ async function companyId(supabase: Awaited<ReturnType<typeof createClient>>) {
 
 export async function createEmployee(_p: State, form: FormData): Promise<State> {
   const e = parse(form);
-  if (!e.full_name) return { error: "Full name is required." };
+  if (!e.full_name) return { error: "To‘liq ism kiritilishi shart." };
   const supabase = await createClient();
   const cid = await companyId(supabase);
-  if (!cid) return { error: "No company found for this user." };
+  if (!cid) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
   const { data, error } = await supabase.from("employees").insert({ ...e, company_id: cid }).select("id").single();
-  if (error || !data) return { error: "Could not save the employee. Please try again." };
+  if (error || !data) return { error: "Xodim saqlanmadi. Qayta urinib ko‘ring." };
   await setComponent(supabase, cid, data.id, "bonus", money(form.get("bonus")));
   await setComponent(supabase, cid, data.id, "deduction", money(form.get("deduction")));
   revalidatePath("/employees");
@@ -57,12 +57,12 @@ export async function createEmployee(_p: State, form: FormData): Promise<State> 
 
 export async function updateEmployee(id: string, _p: State, form: FormData): Promise<State> {
   const e = parse(form);
-  if (!e.full_name) return { error: "Full name is required." };
+  if (!e.full_name) return { error: "To‘liq ism kiritilishi shart." };
   const supabase = await createClient();
   const cid = await companyId(supabase);
-  if (!cid) return { error: "No company found for this user." };
+  if (!cid) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
   const { error } = await supabase.from("employees").update(e).eq("id", id);
-  if (error) return { error: "Could not save the employee. Please try again." };
+  if (error) return { error: "Xodim saqlanmadi. Qayta urinib ko‘ring." };
   await setComponent(supabase, cid, id, "bonus", money(form.get("bonus")));
   await setComponent(supabase, cid, id, "deduction", money(form.get("deduction")));
   revalidatePath("/employees");

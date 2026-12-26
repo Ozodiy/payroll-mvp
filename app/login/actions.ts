@@ -8,7 +8,7 @@ export async function login(_prev: { error?: string } | undefined, form: FormDat
     email: String(form.get("email") ?? ""),
     password: String(form.get("password") ?? ""),
   });
-  if (error) return { error: "Wrong email or password." };
+  if (error) return { error: "Elektron pochta yoki parol noto‘g‘ri." };
   redirect("/dashboard");
 }
 

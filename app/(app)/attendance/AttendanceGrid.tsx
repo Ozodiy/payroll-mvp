@@ -38,7 +38,7 @@ export default function AttendanceGrid({ month, initial, isDraft }: { month: str
       row.wd = p.wd; row.ab = p.ab; row.ot = p.ot; matched++;
     }
     setRows(next);
-    setNote(`Imported ${matched} rows. ${missing.length ? `Not matched: ${missing.join(", ")}. ` : ""}Review, then press Save.`);
+    setNote(`${matched} ta qator yuklandi. ${missing.length ? `Topilmadi: ${missing.join(", ")}. ` : ""}Tekshiring va Qoralamani saqlash tugmasini bosing.`);
   }
 
   const num = "w-20 rounded border p-1 text-right";
@@ -46,19 +46,19 @@ export default function AttendanceGrid({ month, initial, isDraft }: { month: str
     <form action={action}>
       <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
         <span className={isDraft ? "rounded bg-amber-100 px-2 py-1 text-amber-800" : "rounded bg-slate-100 px-2 py-1 text-slate-600"}>
-          {isDraft ? "Draft saved" : "Not saved yet"}
+          {isDraft ? "Qoralama saqlangan" : "Hali saqlanmagan"}
         </span>
         <label className="cursor-pointer rounded border px-3 py-1">
-          Import CSV
+          CSV yuklash
           <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { importCsv(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
-        <span className="text-slate-500">columns: name, work_days, absent_days, overtime_hours</span>
+        <span className="text-slate-500">ustunlar: name, work_days, absent_days, overtime_hours</span>
       </div>
       {note && <p className="mb-3 text-sm text-slate-700">{note}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b text-slate-500">
-            <tr><th className="p-2">Employee</th><th className="p-2 text-right">Work days</th><th className="p-2 text-right">Absent days</th><th className="p-2 text-right">Overtime hours</th></tr>
+            <tr><th className="p-2">Xodim</th><th className="p-2 text-right">Ish kunlari</th><th className="p-2 text-right">Kelmagan kunlar</th><th className="p-2 text-right">Qo‘shimcha soatlar</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -78,8 +78,8 @@ export default function AttendanceGrid({ month, initial, isDraft }: { month: str
         </table>
       </div>
       <div className="mt-4 flex items-center gap-3">
-        <button disabled={pending} className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">{pending ? "Saving…" : "Save draft"}</button>
-        {state?.saved && <span className="text-sm text-green-700">Saved.</span>}
+        <button disabled={pending} className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50">{pending ? "Saqlanmoqda…" : "Qoralamani saqlash"}</button>
+        {state?.saved && <span className="text-sm text-green-700">Saqlandi.</span>}
         {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
       </div>
     </form>

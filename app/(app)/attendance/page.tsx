@@ -8,7 +8,7 @@ async function Month({ searchParams }: { searchParams: SP }) {
   const { month: m } = await searchParams;
   const supabase = await createClient();
   const { data: company } = await supabase.from("companies").select("standard_days").single();
-  if (!company) return <p className="text-red-600">No company found for this user.</p>;
+  if (!company) return <p className="text-red-600">Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang.</p>;
 
   let month = m && /^\d{4}-\d{2}$/.test(m) ? m : "";
   if (!month) {
@@ -38,11 +38,11 @@ async function Month({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <form className="mb-4 flex items-center gap-3">
-        <label className="text-sm">Month <input type="month" name="month" defaultValue={month} className="ml-1 rounded border p-1" /></label>
-        <button className="rounded border px-3 py-1 text-sm">Open</button>
+        <label className="text-sm">Oy <input type="month" name="month" defaultValue={month} className="ml-1 rounded border p-1" /></label>
+        <button className="rounded border px-3 py-1 text-sm">Ochish</button>
       </form>
       {rows.length === 0 ? (
-        <p className="text-slate-600">No active employees. Add employees first.</p>
+        <p className="text-slate-600">Faol xodim yo‘q. Avval xodim qo‘shing.</p>
       ) : (
         <AttendanceGrid key={month + (am?.id ?? "new") + rows.length} month={month} initial={rows} isDraft={!!am} />
       )}
@@ -53,9 +53,9 @@ async function Month({ searchParams }: { searchParams: SP }) {
 export default function AttendancePage({ searchParams }: { searchParams: SP }) {
   return (
     <div>
-      <h1 className="mb-1 text-2xl font-semibold">Attendance</h1>
-      <p className="mb-4 text-sm text-slate-600">Enter days and overtime. Pay is calculated on the Payroll screen.</p>
-      <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+      <h1 className="mb-1 text-2xl font-semibold">Davomat</h1>
+      <p className="mb-4 text-sm text-slate-600">Kunlar va qo‘shimcha soatlarni kiriting. Ish haqi Ish haqi bo‘limida hisoblanadi.</p>
+      <Suspense fallback={<p className="text-slate-500">Yuklanmoqda…</p>}>
         <Month searchParams={searchParams} />
       </Suspense>
     </div>
