@@ -6,6 +6,8 @@ A demo payroll app for one fictional Uzbek company ("Demo Savdo MChJ", fake TIN,
 
 Built with Next.js (App Router), TypeScript, Tailwind and Supabase. Money is whole so'm.
 
+**Full documentation: [docs/WIKI.md](docs/WIKI.md)** (how it works, every file, the safety rules).
+
 ## Screens
 
 1. **Dashboard** – headcount, last locked payroll total, blockers.
