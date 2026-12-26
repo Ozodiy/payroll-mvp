@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { getContext, isAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { resolveRuleSet } from "@/lib/payroll/ruleset";
 import { describeRule, paramLines } from "@/lib/payroll/describe";
@@ -13,7 +14,8 @@ type Item = { kind: string; key?: string; from?: number; to?: number; rule?: Par
 
 async function Content() {
   const supabase = await createClient();
-  const { data: u } = await supabase.from("users").select("company_id").single();
+  const ctx = await getContext(supabase);
+  const u = ctx.companyId ? { company_id: ctx.companyId } : null;
   if (!u) return <p className="callout-red">Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang.</p>;
 
   const today = new Date().toISOString().slice(0, 10);
@@ -68,7 +70,9 @@ async function Content() {
                   )}
                   {s.status === "draft" && (
                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <form action={approveRuleSet.bind(null, s.id)}><button className="btn btn-primary btn-sm" disabled={!v.ok}>Tasdiqlash</button></form>
+                      {isAdmin(ctx.role)
+                        ? <form action={approveRuleSet.bind(null, s.id)}><button className="btn btn-primary btn-sm" disabled={!v.ok}>Tasdiqlash</button></form>
+                        : <span className="text-xs text-slate-500">Tasdiqlashni faqat administrator bajaradi.</span>}
                       <form action={deleteDraft.bind(null, s.id)}><button className="btn btn-secondary btn-sm">O‘chirish</button></form>
                       <span className="text-xs text-slate-500">Tasdiqlangandan keyin o‘zgartirib bo‘lmaydi. Qulflangan oylar o‘zgarmaydi.</span>
                     </div>

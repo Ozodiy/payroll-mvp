@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { canEdit, getContext, NO_COMPANY, NO_EDIT } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type SaveState = { error?: string; saved?: boolean } | undefined;
@@ -7,8 +8,10 @@ export type SaveState = { error?: string; saved?: boolean } | undefined;
 export async function saveAttendance(month: string, _p: SaveState, form: FormData): Promise<SaveState> {
   if (!/^\d{4}-\d{2}$/.test(month)) return { error: "Oyni to‘g‘ri tanlang." };
   const supabase = await createClient();
-  const { data: u } = await supabase.from("users").select("company_id").single();
-  if (!u) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
+  const ctx = await getContext(supabase);
+  if (!ctx.companyId) return { error: NO_COMPANY };
+  if (!canEdit(ctx.role)) return { error: NO_EDIT };
+  const u = { company_id: ctx.companyId };
 
   const norm = Number(form.get("norm_days"));
   if (!Number.isFinite(norm) || norm < 1 || norm > 31) return { error: "Me’yoriy ish kunlari 1 dan 31 gacha bo‘lishi kerak." };

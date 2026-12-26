@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { getContext, isAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { saveSettings } from "./actions";
 
@@ -14,6 +15,7 @@ const fields = [
 async function SettingsForm() {
   const supabase = await createClient();
   const { data: c } = await supabase.from("companies").select("*").single();
+  const admin = isAdmin((await getContext(supabase)).role);
   return (
     <>
       {!c ? (
@@ -21,14 +23,14 @@ async function SettingsForm() {
       ) : (
         <form action={saveSettings} className="card mt-4 space-y-4 p-6">
           <label className="block text-sm font-medium text-slate-700">Kompaniya nomi
-            <input name="name" defaultValue={c.name} required className="input mt-1" />
+            <input name="name" defaultValue={c.name} required disabled={!admin} className="input mt-1" />
           </label>
           {fields.map(([k, label]) => (
             <label key={k} className="block text-sm font-medium text-slate-700">{label}
-              <input name={k} type="number" step="any" min="0" defaultValue={c[k]} required className="input mt-1" />
+              <input name={k} type="number" step="any" min="0" defaultValue={c[k]} required disabled={!admin} className="input mt-1" />
             </label>
           ))}
-          <button className="btn btn-primary">Saqlash</button>
+          {admin ? <button className="btn btn-primary">Saqlash</button> : <p className="text-sm text-slate-500">Sozlamalarni faqat administrator o‘zgartiradi.</p>}
         </form>
       )}
     </>

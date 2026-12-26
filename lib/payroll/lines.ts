@@ -16,7 +16,7 @@ export const toAmounts = (r: PayrollResult): LineAmounts => ({
 });
 
 // Postgres jsonb does not keep key order, so compare with sorted keys.
-const canon = (v: unknown): string =>
+export const canon = (v: unknown): string =>
   JSON.stringify(v, (_k, x) =>
     x && typeof x === "object" && !Array.isArray(x)
       ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)))
@@ -29,4 +29,17 @@ export function sameLine(a: LineAmounts, b: LineAmounts): boolean {
     a.gross === b.gross && a.tax === b.tax && a.social === b.social && a.other === b.other && a.net === b.net &&
     canon(a.employerCosts) === canon(b.employerCosts) && canon(a.breakdown) === canon(b.breakdown)
   );
+}
+
+export type SavedLine = LineAmounts & { employeeId: string };
+
+// True when the saved draft no longer matches a fresh calculation: a different set of employees,
+// or any amount, employer cost or breakdown line that differs.
+export function draftIsOutOfDate(saved: SavedLine[], live: SavedLine[]): boolean {
+  if (saved.length !== live.length) return true;
+  const byEmp = new Map(saved.map((l) => [l.employeeId, l]));
+  return live.some((l) => {
+    const s = byEmp.get(l.employeeId);
+    return !s || !sameLine(s, l);
+  });
 }

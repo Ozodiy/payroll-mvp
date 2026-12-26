@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { canEdit, getContext, NO_EDIT } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 type State = { error?: string } | undefined;
@@ -48,8 +49,12 @@ async function setComponent(
 }
 
 async function companyId(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { data } = await supabase.from("users").select("company_id").single();
-  return data?.company_id as string | undefined;
+  const ctx = await getContext(supabase);
+  return ctx.companyId;
+}
+
+async function allowed(supabase: Awaited<ReturnType<typeof createClient>>) {
+  return canEdit((await getContext(supabase)).role);
 }
 
 export async function createEmployee(_p: State, form: FormData): Promise<State> {
@@ -58,6 +63,7 @@ export async function createEmployee(_p: State, form: FormData): Promise<State> 
   const dateError = checkDates(e);
   if (dateError) return { error: dateError };
   const supabase = await createClient();
+  if (!(await allowed(supabase))) return { error: NO_EDIT };
   const cid = await companyId(supabase);
   if (!cid) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
   const { data, error } = await supabase.from("employees").insert({ ...e, company_id: cid }).select("id").single();
@@ -74,6 +80,7 @@ export async function updateEmployee(id: string, _p: State, form: FormData): Pro
   const dateError = checkDates(e);
   if (dateError) return { error: dateError };
   const supabase = await createClient();
+  if (!(await allowed(supabase))) return { error: NO_EDIT };
   const cid = await companyId(supabase);
   if (!cid) return { error: "Bu foydalanuvchiga kompaniya bog‘lanmagan. Avval demo ma’lumotni yuklang." };
   const { error } = await supabase.from("employees").update(e).eq("id", id);
@@ -89,6 +96,7 @@ export async function setArchived(id: string, archived: boolean, form: FormData)
   const termination = String(form.get("termination_date") ?? "") || null;
   if (archived && (!termination || !isDate(termination))) return;
   const supabase = await createClient();
+  if (!(await allowed(supabase))) return;
   await supabase.from("employees").update({ status: archived ? "archived" : "active", termination_date: archived ? termination : null }).eq("id", id);
   revalidatePath("/employees");
 }

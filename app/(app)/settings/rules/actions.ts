@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { canEdit, getContext, isAdmin, NO_EDIT } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { resolveRuleSet } from "@/lib/payroll/ruleset";
 import { validateRuleSet } from "@/lib/payroll/rules";
@@ -13,8 +14,8 @@ const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{
 
 async function who() {
   const supabase = await createClient();
-  const [{ data: u }, { data: auth }] = await Promise.all([supabase.from("users").select("company_id").single(), supabase.auth.getUser()]);
-  return { supabase, companyId: u?.company_id as string | undefined, userId: auth.user?.id };
+  const ctx = await getContext(supabase);
+  return { supabase, companyId: ctx.companyId, userId: ctx.userId, role: ctx.role };
 }
 const refresh = () => revalidatePath("/settings/rules");
 
@@ -25,8 +26,9 @@ export async function createDraft(_p: RulesState, form: FormData): Promise<Rules
   if (!isDate(payload.effectiveFrom)) return { error: "Kuchga kirish sanasini tanlang." };
   const v = validateRuleSet(payload.ruleSet);
   if (!v.ok) return { error: v.errors.join(" ") };
-  const { supabase, companyId, userId } = await who();
+  const { supabase, companyId, userId, role } = await who();
   if (!companyId) return { error: NO_COMPANY };
+  if (!canEdit(role)) return { error: NO_EDIT };
   const { error } = await supabase.from("rule_sets").insert({
     company_id: companyId, effective_from: payload.effectiveFrom, status: "draft", rules: v.value, source: "manual",
     note: typeof payload.note === "string" ? payload.note.slice(0, 200) : null, created_by: userId,
@@ -37,14 +39,17 @@ export async function createDraft(_p: RulesState, form: FormData): Promise<Rules
 }
 
 // A human approves a draft. Only then does the calculator use it.
+// Only an admin can approve; the database stamps who and when.
 export async function approveRuleSet(id: string) {
-  const { supabase, userId } = await who();
-  await supabase.from("rule_sets").update({ status: "approved", approved_by: userId, approved_at: new Date().toISOString() }).eq("id", id).eq("status", "draft");
+  const { supabase, role } = await who();
+  if (!isAdmin(role)) return;
+  await supabase.from("rule_sets").update({ status: "approved" }).eq("id", id).eq("status", "draft");
   refresh();
 }
 
 export async function deleteDraft(id: string) {
-  const { supabase } = await who();
+  const { supabase, role } = await who();
+  if (!canEdit(role)) return;
   await supabase.from("rule_sets").delete().eq("id", id).eq("status", "draft");
   refresh();
 }
@@ -54,8 +59,9 @@ export async function proposeRules(_p: ProposeState, form: FormData): Promise<Pr
   const policy = String(form.get("policy") ?? "");
   const effectiveFrom = String(form.get("effectiveFrom") ?? "");
   if (!isDate(effectiveFrom)) return { error: "Kuchga kirish sanasini tanlang." };
-  const { supabase, companyId } = await who();
+  const { supabase, companyId, role } = await who();
   if (!companyId) return { error: NO_COMPANY };
+  if (!canEdit(role)) return { error: NO_EDIT };
   const { ruleSet } = await resolveRuleSet(supabase, companyId, effectiveFrom);
   const r = await proposeFromText(policy, ruleSet);
   if (!r.ok) return { error: r.error, policy, effectiveFrom };
@@ -67,8 +73,9 @@ export async function saveProposal(_p: RulesState, form: FormData): Promise<Rule
   let payload: { policy?: string; effectiveFrom?: string; params?: never[]; rules?: never[] };
   try { payload = JSON.parse(String(form.get("payload") ?? "")); } catch { return { error: "Shakl noto‘g‘ri." }; }
   if (!isDate(payload.effectiveFrom) || typeof payload.policy !== "string") return { error: "Shakl noto‘g‘ri." };
-  const { supabase, companyId, userId } = await who();
+  const { supabase, companyId, userId, role } = await who();
   if (!companyId) return { error: NO_COMPANY };
+  if (!canEdit(role)) return { error: NO_EDIT };
   const { ruleSet: current } = await resolveRuleSet(supabase, companyId, payload.effectiveFrom);
   const sel = checkSelection({ params: payload.params ?? [], rules: payload.rules ?? [] }, payload.policy, current);
   if (!sel.ok) return { error: sel.error };

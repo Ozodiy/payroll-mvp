@@ -1,12 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { getContext, isAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export async function saveSettings(form: FormData) {
   const num = (k: string) => Number(form.get(k));
   const supabase = await createClient();
-  const { data: u } = await supabase.from("users").select("company_id").single();
-  if (!u) return;
+  const ctx = await getContext(supabase);
+  if (!ctx.companyId || !isAdmin(ctx.role)) return; // only an admin changes Settings (RLS enforces it too)
+  const u = { company_id: ctx.companyId };
   await supabase
     .from("companies")
     .update({

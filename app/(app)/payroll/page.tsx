@@ -5,7 +5,7 @@ import { computeMonth, isMonth } from "@/lib/payroll/run";
 import type { BreakdownLine, EmployerCost } from "@/lib/payroll/calculate";
 import { compareRuns, type SavedLine } from "@/lib/payroll/compare";
 import { employerLabel, labelFor, noteFor } from "@/lib/payroll/labels";
-import { sameLine } from "@/lib/payroll/lines";
+import { draftIsOutOfDate } from "@/lib/payroll/lines";
 import { ruleSetWarnings, validateRuleSet } from "@/lib/payroll/rules";
 import RunButtons from "./RunButtons";
 
@@ -129,13 +129,7 @@ async function Month({ searchParams }: { searchParams: SP }) {
     : [];
 
   const rows = run ? saved : live;
-  const stale =
-    status === "draft" && calc.ok &&
-    (live.length !== saved.length ||
-      live.some((l) => {
-        const sv = saved.find((x) => x.employeeId === l.employeeId);
-        return !sv || !sameLine(sv, l);
-      }));
+  const stale = status === "draft" && calc.ok && draftIsOutOfDate(saved, live);
 
   // Compare with the latest EARLIER locked run (saved lines only; no calculate()).
   let changes: ReturnType<typeof compareRuns> | null = null;
